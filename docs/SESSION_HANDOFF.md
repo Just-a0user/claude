@@ -115,6 +115,18 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
   skill first; never merge by Claude).
 
 
+### Session 3 UI work (unverified, uncompiled)
+- New `feature/settings/ProjectMemoryScreen.kt`: Settings > "Project memory" row (route
+  `ROUTE_SETTINGS_PROJECT_MEMORY`, wired in `SettingsNavGraph.kt` and `SettingsScreenV2.kt`).
+  The user types a project folder path, loads, and edits current task / summary / next steps /
+  decisions, then saves to `FreeAssistMemoryStore` (tasks are not editable there; the AI update
+  keeps them). Weakness: the user must type the same path the chat uses (`directory` of the
+  session); a project picker would be better.
+- Strings are in `res/values/freeassist_strings.xml`, all `translatable="false"` (English only) so
+  the `i18n-check` workflow (it only checks `strings.xml`, `ui_cleanup_strings.xml`,
+  `star_support.xml`) and lint do not demand translations.
+- Tests: `app/src/test/.../feature/settings/ProjectMemoryScreenTest.kt`.
+
 ### Session 3 addendum: parallel work found on `main` (2026-12-21 evening)
 Another session (a different AI, working from a ZIP) uploaded to `main` via the web UI
 ("Add files via upload"): `freeassist-core` `PatchApplier` (unified diff on a path->content map:

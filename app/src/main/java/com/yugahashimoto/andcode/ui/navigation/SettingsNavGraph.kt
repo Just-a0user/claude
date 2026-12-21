@@ -31,7 +31,9 @@ import com.yugahashimoto.andcode.feature.settings.GitHubSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.ModelVisibilityScreen
 import com.yugahashimoto.andcode.feature.settings.OpenCodeAgentSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.OpenCodeAgentSettingsViewModel
+import com.yugahashimoto.andcode.feature.chat.FreeAssistMemoryStore
 import com.yugahashimoto.andcode.feature.settings.ProjectActionsSettingsScreen
+import com.yugahashimoto.andcode.feature.settings.ProjectMemoryScreen
 import com.yugahashimoto.andcode.feature.settings.ProviderSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.SettingsScreenV2
 import com.yugahashimoto.andcode.feature.settings.SettingsViewModel
@@ -161,6 +163,7 @@ fun NavGraphBuilder.settingsNavGraph(
             onOpenFloatingTodoOverlayPermission = openOverlayPermissionSettings,
             onOpenAgentInstructions = { navController.navigate(ROUTE_SETTINGS_AGENT_INSTRUCTIONS) },
             onOpenProjectActions = { navController.navigate(ROUTE_SETTINGS_PROJECT_ACTIONS) },
+            onOpenProjectMemory = { navController.navigate(ROUTE_SETTINGS_PROJECT_MEMORY) },
             autoArchiveStaleEnabled = preferences().autoArchiveStaleEnabled,
             onAutoArchiveStaleEnabledChange = appPreferences::setAutoArchiveStaleEnabled,
             autoArchiveStaleDays = preferences().autoArchiveStaleDays,
@@ -459,6 +462,14 @@ fun NavGraphBuilder.settingsNavGraph(
         AgentInstructionsScreen(
             savedInstructions = preferences().agentInstructions,
             onSave = appPreferences::setAgentInstructions,
+            onBack = { navController.popBackStack() },
+        )
+    }
+
+    composable(ROUTE_SETTINGS_PROJECT_MEMORY) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        ProjectMemoryScreen(
+            store = remember { FreeAssistMemoryStore(java.io.File(context.filesDir, "freeassist-memory")) },
             onBack = { navController.popBackStack() },
         )
     }

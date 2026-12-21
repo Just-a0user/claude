@@ -34,7 +34,8 @@ the memory idea is being ported to Kotlin inside the app, in
 | `FreeAssistMemoryStore` | `ProjectStore` | written, untested by CI |
 | `buildHandoffContext(..., memory)` in `SessionHandoff.kt` | handover prompt | optional parameter; no caller passes memory yet |
 
-Not done yet: calling the store from `ChatViewModel`, automatic memory updates (the `ContextUpdater`
+Also: Settings > "Project memory" screen (`ProjectMemoryScreen`) to view/edit the memory by hand.
+The chat loads the store when it builds a handoff. Not done yet: automatic AI memory writing, automatic memory updates (the `ContextUpdater`
 idea), provider status in the UI. See `docs/SESSION_HANDOFF.md` for the exact next steps.
 
 ## Typical use
