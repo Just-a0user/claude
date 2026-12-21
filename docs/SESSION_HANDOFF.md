@@ -99,6 +99,13 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
   directory path. Constructed in `di/ViewModelModule.kt` and `ui/AndCodeApp.kt`. Classes made
   public (an internal type in a public ctor would not compile). **Nothing writes memory yet**, so
   handoffs are unchanged until a writer exists.
+- User decision (session 3): memory is written by a dedicated AI model call; at handoff the new
+  agent gets the latest memory plus an instruction to VERIFY it (the block heading now says so).
+  Added pure functions `buildMemoryUpdatePrompt(memory, messages)` and
+  `applyMemoryUpdate(old, reply)` (tolerant JSON, invalid reply = no change). **Still missing:** the
+  transport that actually calls a model (needs a user free API key, e.g. Groq/Gemini, stored via
+  AndCode's Keystore settings) and the trigger (every N messages and/or when a rate-limit card
+  shows). Until then memory stays empty.
 - Added `app/src/test/.../feature/chat/FreeAssistMemoryTest.kt` (8 tests + 3 store tests, JUnit).
 - `freeassist-core/README.md` got an "Integration into the AndCode app" section.
 - **None of this was compiled or run** (no Kotlin/Gradle here). It must pass CI
@@ -231,7 +238,7 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
    reconnect GitHub in claude.ai connector settings.
 2. **Handover integration (the most important goal).** PARTLY DONE in session 3 (memory model,
    JSON, renderer and optional hook exist on branch `feature/freeassist-memory`, untested by CI).
-   Remaining: WRITE memory (step 3): a UI/flow to edit it and/or the updater that fills it. Original plan: add a new Kotlin file in `feature/chat/`
+   Remaining: WRITE memory (step 3): transport + trigger that call `buildMemoryUpdatePrompt` and `applyMemoryUpdate` (see above). Original plan: add a new Kotlin file in `feature/chat/`
    (e.g. `FreeAssistMemory.kt`): per-project memory (summary, current task, next steps, decisions,
    tasks) stored as JSON in app-private storage using `org.json` (no new dependency), plus a port of
    `HandoverBuilder` (priority order, budget per target window, "Left out" list). Hook it into

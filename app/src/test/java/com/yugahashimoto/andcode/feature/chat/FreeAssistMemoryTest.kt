@@ -103,3 +103,37 @@ class FreeAssistMemoryStoreTest {
         assertEquals(listOf(".._.._evil.json"), dir.list().orEmpty().toList())
     }
 }
+
+class FreeAssistMemoryUpdateTest {
+    private val old = FreeAssistMemory(summary = "old", decisions = listOf("A"), nextSteps = listOf("x"))
+
+    @Test
+    fun `valid reply updates fields and appends new decisions without duplicates`() {
+        val reply = "```json\n{\"summary\":\"new\",\"decisions_add\":[\"A\",\"B\"],\"nextSteps\":[\"y\"]}\n```"
+        val updated = applyMemoryUpdate(old, reply)
+        assertEquals("new", updated.summary)
+        assertEquals(listOf("A", "B"), updated.decisions)
+        assertEquals(listOf("y"), updated.nextSteps)
+    }
+
+    @Test
+    fun `unusable reply changes nothing`() {
+        assertEquals(old, applyMemoryUpdate(old, "sorry, I cannot"))
+        assertEquals(old, applyMemoryUpdate(old, "{broken"))
+        assertEquals(old, applyMemoryUpdate(old, "{}"))
+    }
+
+    @Test
+    fun `update prompt carries memory and truncates long messages`() {
+        val msg = ChatMessage(id = "1", isUser = true, parts = listOf(ChatPart.Text("p", "z".repeat(50))))
+        val prompt = buildMemoryUpdatePrompt(old, listOf(msg), maxMessageChars = 10)
+        assertTrue(prompt.contains("\"summary\":\"old\""))
+        assertTrue(prompt.contains("User: " + "z".repeat(10)))
+        assertFalse(prompt.contains("z".repeat(11)))
+    }
+
+    @Test
+    fun `handoff memory block tells the next agent to verify it`() {
+        assertTrue(renderMemoryBlock(old).contains("check it against"))
+    }
+}
