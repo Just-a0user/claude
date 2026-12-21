@@ -5,12 +5,11 @@ Code state: unchanged since commit `6d5f455` (session 1). Session 2 only read th
 no code. `main` HEAD seen at the start of session 2 was `e6d8dbad` (later than `6d5f455`; its
 content was not inspected beyond the file listings below).
 
-**Session 3 (2026-12-21) status of this file:** the GitHub connector/App is still not authorised
-for writes (`add_repo` reported `push_check: refused`; `gh` token invalid). Claude could clone and
-read the repo, but could not push. This version was written to `docs/SESSION_HANDOFF.md` in the
-local clone and handed to the user as a file to upload. Until it is on `main`, the repo still has
-the older session 1 handoff (commit `e6d8dba`, says "state after `6d5f455`"; it still calls the
-Android project "unrelated").
+**Session 3 (2026-12-21) status of this file:** `add_repo` reported `push_check: refused` and the
+`gh` token was invalid (so no PR could be opened), but a plain `git push` of a new branch worked.
+This file lives on branch `docs/session-handoff-3`, NOT yet on `main`: the user must open a PR
+(or merge/copy it) to replace the older session 1 handoff on `main` (commit `e6d8dba`, which says
+"state after `6d5f455`" and still calls the Android project "unrelated").
 
 ## 0. Paste this into a new session
 
@@ -187,8 +186,8 @@ bases; discovered AndCode; read `SessionHandoff.kt`; branch creation and file wr
   java -cp out app.freeassist.core.UpdaterTest
   ```
   (`--release 17` did not work there; `-source 17 -target 17` prints a harmless warning.)
-- Session 3: shallow `git clone` over HTTPS works (read-only); the push check was `refused` and the
-  `gh` CLI token was invalid. A local clone at `/home/claude/limit-bypass-for-claude` is
+- Session 3: shallow `git clone` works; `git push` of a new branch worked even though `add_repo`
+  said `refused`; the `gh` CLI token was invalid (no PR creation). A local clone at `/home/claude/limit-bypass-for-claude` is
   sandbox-only and may disappear.
 - GitHub connector: in session 1 it could write to `main` (every commit). **In session 2 it was
   read-only in practice:** `create_branch` and `create_or_update_file` both failed with
