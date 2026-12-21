@@ -116,15 +116,13 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
 
 
 ### CI status (2026-12-21 evening)
-- `Android CI` on `main` fails in `:app:prepareOpenCodeRuntimeAssets`: 404 for
-  `libtalloc_2.5.0_x86_64.deb`. The Termux pool listing (pasted by the user) now has only 2.6.0.
-- Fix needed: in `runtime_tools/termux_assets.lock.json` set libtalloc to 2.6.0 for `aarch64` and
-  `x86_64` (filename, version) with the matching `sha256`. The checksums are NOT known yet; do not
-  guess them. They are in the Termux `Packages` index
-  (`dists/stable/main/binary-<arch>/Packages`). Check other references to 2.5.0 and whether other
-  pinned packages are stale too.
-- A CI job to look up the checksums was blocked by the session's safety check and was not pushed.
-- The feature branch has no CI run yet (CI starts on a pull request).
+- `Android CI` on `main` failed: 404 for `libtalloc_2.5.0` (removed from the Termux mirror).
+- Fix pushed on branch `fix/termux-lock` (from `main`): lock pins 2.6.0 for aarch64 and x86_64;
+  checksums computed from the .deb files the user downloaded from the Termux pool. Needs a PR to
+  run CI. Other pinned packages may be stale too (not checked). The source-build recipe
+  (`runtime_tools/termux-packaging-recipes/libtalloc.build.sh`) and third-party notices still say
+  2.5.0 on purpose: they describe source-built release payloads.
+- The feature branch has no CI run yet; merge the fix first (or CI will fail there too).
 
 ### Session 3 UI work (unverified, uncompiled)
 - New `feature/settings/ProjectMemoryScreen.kt`: Settings > "Project memory" row (route
