@@ -48,7 +48,10 @@ class MemoryKeeper(
         messages: List<ChatMessage>,
     ) {
         if (directory.isNullOrBlank()) return
-        scope.launch { update(directory, messages) }
+        scope.launch {
+            store.rememberProject(directory)
+            update(directory, messages)
+        }
     }
 
     /** Returns true when the memory was updated and saved. Blocking; call off the main thread. */

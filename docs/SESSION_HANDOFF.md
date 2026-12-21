@@ -120,7 +120,8 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
   messages and a key is set, calls an OpenAI-compatible `/chat/completions` and saves the update.
   Honours 429 `Retry-After`. Off by default. Settings (URL default Groq, model, key) are in
   encrypted preferences and edited on the Project memory screen. The user must enter a model name.
-- Untested against a real provider. Only one unit test (off / non-https).
+- Untested against a real provider. 4 unit tests with a fake OkHttp interceptor (uncompiled).
+- The memory screen pre-fills the last project chatted in (`last-project.txt` in the store dir).
 - `fix/termux-lock` CI passed (all 3 runs). It is NOT merged into main or into this branch.
 
 ### CI status (2026-12-21 evening)

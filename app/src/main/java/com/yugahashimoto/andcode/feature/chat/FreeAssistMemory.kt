@@ -156,6 +156,23 @@ class FreeAssistMemoryStore(
         }
     }
 
+    /** Remembers the project last chatted in, so the memory screen can fill it in. */
+    fun rememberProject(directory: String) {
+        try {
+            dir.mkdirs()
+            java.io.File(dir, "last-project.txt").writeText(directory, Charsets.UTF_8)
+        } catch (_: java.io.IOException) {
+            // Only a convenience for the form; the memory itself is unaffected.
+        }
+    }
+
+    fun lastProject(): String =
+        try {
+            java.io.File(dir, "last-project.txt").takeIf { it.isFile }?.readText(Charsets.UTF_8).orEmpty()
+        } catch (_: java.io.IOException) {
+            ""
+        }
+
     /** Returns false when the memory could not be written. */
     fun save(
         key: String,

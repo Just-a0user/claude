@@ -60,7 +60,7 @@ fun ProjectMemoryScreen(
     var apiUrl by remember { mutableStateOf(settings.memoryApiUrl) }
     var apiModel by remember { mutableStateOf(settings.memoryModel) }
     var apiKey by remember { mutableStateOf(settings.memoryApiKey) }
-    var projectPath by remember { mutableStateOf("") }
+    var projectPath by remember { mutableStateOf(store.lastProject()) }
     var loaded by remember { mutableStateOf<FreeAssistMemory?>(null) }
     var currentTask by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
