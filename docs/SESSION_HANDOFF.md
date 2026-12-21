@@ -93,6 +93,12 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
   yet**, so the app behaves exactly as before.
 - Added `FreeAssistMemoryStore` (one `<key>.json` per key in a directory, temp file + move, unsafe
   key characters replaced by `_`). Not yet used by `ChatViewModel`.
+- Wired (read side only): `ChatViewModel` has a new optional ctor param `memoryStore`
+  (`FreeAssistMemoryStore`), private `memoryFor(directory)`; the 3 `buildHandoffContext` calls pass
+  `memory = memoryFor(<project directory>)`. Store dir: `filesDir/freeassist-memory`, key = project
+  directory path. Constructed in `di/ViewModelModule.kt` and `ui/AndCodeApp.kt`. Classes made
+  public (an internal type in a public ctor would not compile). **Nothing writes memory yet**, so
+  handoffs are unchanged until a writer exists.
 - Added `app/src/test/.../feature/chat/FreeAssistMemoryTest.kt` (8 tests + 3 store tests, JUnit).
 - `freeassist-core/README.md` got an "Integration into the AndCode app" section.
 - **None of this was compiled or run** (no Kotlin/Gradle here). It must pass CI
@@ -225,8 +231,7 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
    reconnect GitHub in claude.ai connector settings.
 2. **Handover integration (the most important goal).** PARTLY DONE in session 3 (memory model,
    JSON, renderer and optional hook exist on branch `feature/freeassist-memory`, untested by CI).
-   Remaining: create a `FreeAssistMemoryStore` in app-private storage (`context.filesDir`) from
-   `ChatViewModel` and pass `memory = store.load(key)` at the call sites in section 5b. Original plan: add a new Kotlin file in `feature/chat/`
+   Remaining: WRITE memory (step 3): a UI/flow to edit it and/or the updater that fills it. Original plan: add a new Kotlin file in `feature/chat/`
    (e.g. `FreeAssistMemory.kt`): per-project memory (summary, current task, next steps, decisions,
    tasks) stored as JSON in app-private storage using `org.json` (no new dependency), plus a port of
    `HandoverBuilder` (priority order, budget per target window, "Left out" list). Hook it into

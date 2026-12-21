@@ -4,9 +4,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /** Status of one tracked task in [FreeAssistMemory]. */
-internal enum class MemoryTaskStatus { TODO, IN_PROGRESS, DONE }
+enum class MemoryTaskStatus { TODO, IN_PROGRESS, DONE }
 
-internal data class MemoryTask(
+data class MemoryTask(
     val title: String,
     val status: MemoryTaskStatus = MemoryTaskStatus.TODO,
 )
@@ -17,7 +17,7 @@ internal data class MemoryTask(
  *
  * Everything in here may come from model output, so it is treated as untrusted text.
  */
-internal data class FreeAssistMemory(
+data class FreeAssistMemory(
     val summary: String = "",
     val currentTask: String = "",
     val nextSteps: List<String> = emptyList(),
@@ -140,7 +140,7 @@ internal fun renderMemoryBlock(
  * app). Keys are reduced to a safe file name. Writes go through a temp file so a crash cannot leave
  * a half-written memory behind.
  */
-internal class FreeAssistMemoryStore(
+class FreeAssistMemoryStore(
     private val dir: java.io.File,
 ) {
     fun load(key: String): FreeAssistMemory {
