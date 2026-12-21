@@ -1,6 +1,7 @@
 package com.yugahashimoto.andcode.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,6 +48,18 @@ internal fun memoryFromForm(
         decisions = linesOf(decisions),
     )
 
+/** Editable copy of the text fields of one loaded memory. */
+private class MemoryFormState(
+    val base: FreeAssistMemory,
+) {
+    var currentTask by mutableStateOf(base.currentTask)
+    var summary by mutableStateOf(base.summary)
+    var nextSteps by mutableStateOf(base.nextSteps.joinToString("\n"))
+    var decisions by mutableStateOf(base.decisions.joinToString("\n"))
+
+    fun toMemory(): FreeAssistMemory = memoryFromForm(base, currentTask, summary, nextSteps, decisions)
+}
+
 /**
  * Lets the user view and correct the memory that is handed to the next agent. The memory is stored
  * per project folder path, the same key the chat uses when it builds a handoff.
@@ -57,19 +70,13 @@ fun ProjectMemoryScreen(
     settings: SecureSettingsRepository,
     onBack: () -> Unit,
 ) {
-    var apiUrl by remember { mutableStateOf(settings.memoryApiUrl) }
-    var apiModel by remember { mutableStateOf(settings.memoryModel) }
-    var apiKey by remember { mutableStateOf(settings.memoryApiKey) }
-    var projectPath by remember { mutableStateOf(store.lastProject()) }
-    var loaded by remember { mutableStateOf<FreeAssistMemory?>(null) }
-    var currentTask by remember { mutableStateOf("") }
-    var summary by remember { mutableStateOf("") }
-    var nextSteps by remember { mutableStateOf("") }
-    var decisions by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val savedMessage = stringResource(R.string.freeassist_memory_saved)
     val failedMessage = stringResource(R.string.freeassist_memory_save_failed)
+    val showResult: (Boolean) -> Unit = { ok ->
+        scope.launch { snackbarHostState.showSnackbar(if (ok) savedMessage else failedMessage) }
+    }
 
     SettingsScaffold(
         title = stringResource(R.string.freeassist_memory_title),
@@ -88,132 +95,123 @@ fun ProjectMemoryScreen(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            item {
-                Text(
-                    text = stringResource(R.string.freeassist_model_warning),
-                    style = MaterialTheme.typography.bodyMedium,
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = apiUrl,
-                    onValueChange = { apiUrl = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.freeassist_model_url)) },
-                    singleLine = true,
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = apiModel,
-                    onValueChange = { apiModel = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.freeassist_model_name)) },
-                    singleLine = true,
-                )
-            }
-            item {
-                OutlinedTextField(
-                    value = apiKey,
-                    onValueChange = { apiKey = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.freeassist_model_key)) },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                )
-            }
-            item {
-                Button(
-                    onClick = {
-                        settings.memoryApiUrl = apiUrl.trim()
-                        settings.memoryModel = apiModel.trim()
-                        settings.memoryApiKey = apiKey.trim()
-                        scope.launch { snackbarHostState.showSnackbar(savedMessage) }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.freeassist_model_save))
-                }
-            }
-            item {
-                OutlinedTextField(
-                    value = projectPath,
-                    onValueChange = { projectPath = it },
-                    modifier = Modifier.fillMaxWidth(),
-                    label = { Text(stringResource(R.string.freeassist_memory_project)) },
-                    singleLine = true,
-                )
-            }
-            item {
-                OutlinedButton(
-                    onClick = {
-                        val memory = store.load(projectPath.trim())
-                        loaded = memory
-                        currentTask = memory.currentTask
-                        summary = memory.summary
-                        nextSteps = memory.nextSteps.joinToString("\n")
-                        decisions = memory.decisions.joinToString("\n")
-                    },
-                    enabled = projectPath.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.freeassist_memory_load))
-                }
-            }
-            if (loaded != null) {
-                item {
-                    OutlinedTextField(
-                        value = currentTask,
-                        onValueChange = { currentTask = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.freeassist_memory_current_task)) },
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = summary,
-                        onValueChange = { summary = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.freeassist_memory_summary)) },
-                        minLines = 4,
-                        maxLines = 12,
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = nextSteps,
-                        onValueChange = { nextSteps = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.freeassist_memory_next_steps)) },
-                        minLines = 3,
-                        maxLines = 10,
-                    )
-                }
-                item {
-                    OutlinedTextField(
-                        value = decisions,
-                        onValueChange = { decisions = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        label = { Text(stringResource(R.string.freeassist_memory_decisions)) },
-                        minLines = 3,
-                        maxLines = 10,
-                    )
-                }
-                item {
-                    Button(
-                        onClick = {
-                            val base = loaded ?: FreeAssistMemory()
-                            val updated = memoryFromForm(base, currentTask, summary, nextSteps, decisions)
-                            val ok = store.save(projectPath.trim(), updated)
-                            if (ok) loaded = updated
-                            scope.launch { snackbarHostState.showSnackbar(if (ok) savedMessage else failedMessage) }
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(stringResource(R.string.freeassist_memory_save))
-                    }
-                }
+            item { AiModelSettings(settings, onSaved = { showResult(true) }) }
+            item { MemoryEditor(store, showResult) }
+        }
+    }
+}
+
+@Composable
+private fun AiModelSettings(
+    settings: SecureSettingsRepository,
+    onSaved: () -> Unit,
+) {
+    var apiUrl by remember { mutableStateOf(settings.memoryApiUrl) }
+    var apiModel by remember { mutableStateOf(settings.memoryModel) }
+    var apiKey by remember { mutableStateOf(settings.memoryApiKey) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(
+            text = stringResource(R.string.freeassist_model_warning),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        OutlinedTextField(
+            value = apiUrl,
+            onValueChange = { apiUrl = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.freeassist_model_url)) },
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = apiModel,
+            onValueChange = { apiModel = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.freeassist_model_name)) },
+            singleLine = true,
+        )
+        OutlinedTextField(
+            value = apiKey,
+            onValueChange = { apiKey = it },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.freeassist_model_key)) },
+            visualTransformation = PasswordVisualTransformation(),
+            singleLine = true,
+        )
+        Button(
+            onClick = {
+                settings.memoryApiUrl = apiUrl.trim()
+                settings.memoryModel = apiModel.trim()
+                settings.memoryApiKey = apiKey.trim()
+                onSaved()
+            },
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.freeassist_model_save))
+        }
+    }
+}
+
+@Composable
+private fun MemoryEditor(
+    store: FreeAssistMemoryStore,
+    onResult: (Boolean) -> Unit,
+) {
+    var projectPath by remember { mutableStateOf(store.lastProject()) }
+    var form by remember { mutableStateOf<MemoryFormState?>(null) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        OutlinedTextField(
+            value = projectPath,
+            onValueChange = {
+                projectPath = it
+                form = null
+            },
+            modifier = Modifier.fillMaxWidth(),
+            label = { Text(stringResource(R.string.freeassist_memory_project)) },
+            singleLine = true,
+        )
+        OutlinedButton(
+            onClick = { form = MemoryFormState(store.load(projectPath.trim())) },
+            enabled = projectPath.isNotBlank(),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(R.string.freeassist_memory_load))
+        }
+        form?.let { current ->
+            MemoryFields(current)
+            Button(
+                onClick = { onResult(store.save(projectPath.trim(), current.toMemory())) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(stringResource(R.string.freeassist_memory_save))
             }
         }
     }
+}
+
+@Composable
+private fun MemoryFields(form: MemoryFormState) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        MemoryField(form.currentTask, R.string.freeassist_memory_current_task, 1) { form.currentTask = it }
+        MemoryField(form.summary, R.string.freeassist_memory_summary, 4) { form.summary = it }
+        MemoryField(form.nextSteps, R.string.freeassist_memory_next_steps, 3) { form.nextSteps = it }
+        MemoryField(form.decisions, R.string.freeassist_memory_decisions, 3) { form.decisions = it }
+    }
+}
+
+@Composable
+private fun MemoryField(
+    value: String,
+    labelRes: Int,
+    minLines: Int,
+    onValueChange: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier.fillMaxWidth(),
+        label = { Text(stringResource(labelRes)) },
+        minLines = minLines,
+        maxLines = 12,
+    )
 }

@@ -416,7 +416,13 @@ fun AndCodeApp(
                                 ).let { memorySettings ->
                                     MemoryKeeper(
                                         FreeAssistMemoryStore(java.io.File(context.filesDir, "freeassist-memory")),
-                                        { MemoryModelConfig(memorySettings.memoryApiUrl, memorySettings.memoryModel, memorySettings.memoryApiKey) },
+                                        {
+                                            MemoryModelConfig(
+                                                memorySettings.memoryApiUrl,
+                                                memorySettings.memoryModel,
+                                                memorySettings.memoryApiKey,
+                                            )
+                                        },
                                     )
                                 },
                         eventFlow = app.activityRepository.events.forRuntime(chatRuntimeId),
