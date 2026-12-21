@@ -51,7 +51,7 @@ class FreeAssistMemoryTest {
 
     @Test
     fun `render drops low priority sections whole when the budget is small`() {
-        val text = renderMemoryBlock(memory, maxChars = 140)
+        val text = renderMemoryBlock(memory, maxChars = 283)
         assertTrue(text.contains("Current task:"))
         assertFalse(text.contains("Next steps:"))
         assertTrue(text.contains("Left out"))

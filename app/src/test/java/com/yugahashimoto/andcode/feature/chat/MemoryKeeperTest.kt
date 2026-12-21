@@ -54,7 +54,7 @@ class MemoryKeeperTest {
     fun `a good answer is saved and the same messages are not sent twice`() {
         val store = FreeAssistMemoryStore(folder.newFolder())
         val calls = mutableListOf<String>()
-        val reply = """{"choices":[{"message":{"content":"{\\"summary\\":\\"done\\"}"}}]}"""
+        val reply = """{"choices":[{"message":{"content":"{\"summary\":\"done\"}"}}]}"""
         val keeper = MemoryKeeper(store, config, fakeClient(200, reply, calls))
         assertTrue(keeper.update("/p", messages))
         assertEquals("done", store.load("/p").summary)
