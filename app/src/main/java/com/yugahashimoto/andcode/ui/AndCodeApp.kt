@@ -116,6 +116,8 @@ import com.yugahashimoto.andcode.feature.chat.ChatContinuation
 import com.yugahashimoto.andcode.feature.chat.ChatHomeScreen
 import com.yugahashimoto.andcode.feature.chat.ChatViewModel
 import com.yugahashimoto.andcode.feature.chat.FreeAssistMemoryStore
+import com.yugahashimoto.andcode.feature.chat.MemoryKeeper
+import com.yugahashimoto.andcode.feature.chat.MemoryModelConfig
 import com.yugahashimoto.andcode.feature.chat.SessionToolsActions
 import com.yugahashimoto.andcode.feature.chat.SessionToolsUiState
 import com.yugahashimoto.andcode.feature.chat.SubagentInfo
@@ -407,6 +409,16 @@ fun AndCodeApp(
                         backend = selectedRuntime,
                         continuityStore = continuityStore,
                         memoryStore = FreeAssistMemoryStore(java.io.File(context.filesDir, "freeassist-memory")),
+                        memoryKeeper =
+                            org.koin.java.KoinJavaComponent
+                                .get<com.yugahashimoto.andcode.data.connection.SecureSettingsRepository>(
+                                    com.yugahashimoto.andcode.data.connection.SecureSettingsRepository::class.java,
+                                ).let { memorySettings ->
+                                    MemoryKeeper(
+                                        FreeAssistMemoryStore(java.io.File(context.filesDir, "freeassist-memory")),
+                                        { MemoryModelConfig(memorySettings.memoryApiUrl, memorySettings.memoryModel, memorySettings.memoryApiKey) },
+                                    )
+                                },
                         eventFlow = app.activityRepository.events.forRuntime(chatRuntimeId),
                         shouldAutoAccept = { app.preferences.state.value.autoAcceptPermissions },
                         pendingPermissions = { id -> app.activityRepository.state.value.permissionsFor(chatRuntimeId, id) },

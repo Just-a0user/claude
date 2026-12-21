@@ -21,8 +21,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.yugahashimoto.andcode.R
+import com.yugahashimoto.andcode.data.connection.SecureSettingsRepository
 import com.yugahashimoto.andcode.feature.chat.FreeAssistMemory
 import com.yugahashimoto.andcode.feature.chat.FreeAssistMemoryStore
 import kotlinx.coroutines.launch
@@ -52,8 +54,12 @@ internal fun memoryFromForm(
 @Composable
 fun ProjectMemoryScreen(
     store: FreeAssistMemoryStore,
+    settings: SecureSettingsRepository,
     onBack: () -> Unit,
 ) {
+    var apiUrl by remember { mutableStateOf(settings.memoryApiUrl) }
+    var apiModel by remember { mutableStateOf(settings.memoryModel) }
+    var apiKey by remember { mutableStateOf(settings.memoryApiKey) }
     var projectPath by remember { mutableStateOf("") }
     var loaded by remember { mutableStateOf<FreeAssistMemory?>(null) }
     var currentTask by remember { mutableStateOf("") }
@@ -81,6 +87,53 @@ fun ProjectMemoryScreen(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+            item {
+                Text(
+                    text = stringResource(R.string.freeassist_model_warning),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = apiUrl,
+                    onValueChange = { apiUrl = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.freeassist_model_url)) },
+                    singleLine = true,
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = apiModel,
+                    onValueChange = { apiModel = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.freeassist_model_name)) },
+                    singleLine = true,
+                )
+            }
+            item {
+                OutlinedTextField(
+                    value = apiKey,
+                    onValueChange = { apiKey = it },
+                    modifier = Modifier.fillMaxWidth(),
+                    label = { Text(stringResource(R.string.freeassist_model_key)) },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                )
+            }
+            item {
+                Button(
+                    onClick = {
+                        settings.memoryApiUrl = apiUrl.trim()
+                        settings.memoryModel = apiModel.trim()
+                        settings.memoryApiKey = apiKey.trim()
+                        scope.launch { snackbarHostState.showSnackbar(savedMessage) }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(stringResource(R.string.freeassist_model_save))
+                }
             }
             item {
                 OutlinedTextField(

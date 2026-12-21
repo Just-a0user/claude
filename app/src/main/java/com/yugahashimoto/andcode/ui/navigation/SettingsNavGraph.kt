@@ -470,6 +470,12 @@ fun NavGraphBuilder.settingsNavGraph(
         val context = androidx.compose.ui.platform.LocalContext.current
         ProjectMemoryScreen(
             store = remember { FreeAssistMemoryStore(java.io.File(context.filesDir, "freeassist-memory")) },
+            settings =
+                remember {
+                    org.koin.java.KoinJavaComponent.get(
+                        com.yugahashimoto.andcode.data.connection.SecureSettingsRepository::class.java,
+                    )
+                },
             onBack = { navController.popBackStack() },
         )
     }

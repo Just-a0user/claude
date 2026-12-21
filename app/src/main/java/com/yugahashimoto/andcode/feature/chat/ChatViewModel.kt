@@ -937,6 +937,8 @@ class ChatViewModel(
     private val continuityStore: SessionContinuityStore? = null,
     /** Project memory added to the handoff block; absent in tests, where handoffs stay transcript-only. */
     private val memoryStore: FreeAssistMemoryStore? = null,
+    /** Writes the project memory after each turn; absent in tests. */
+    private val memoryKeeper: MemoryKeeper? = null,
     private val effortStore: SessionEffortRepository = SessionEffortRepository(InMemorySharedPreferences()),
 ) : ViewModel() {
     /** [workspaceAttachmentNoteTemplate] split around its placeholder, or null when it has none. */
@@ -1176,6 +1178,11 @@ class ChatViewModel(
                         runningSession?.let { previous ->
                             if (previous == sessionId && !running) {
                                 onRunStateChanged(previous, false)
+                                val state = uiState.value
+                                memoryKeeper?.onTurnFinished(
+                                    state.sessionDirectory ?: state.selectedWorkspacePath,
+                                    state.messages,
+                                )
                                 runningSession = null
                             } else if (previous != sessionId) {
                                 runningSession = null

@@ -115,6 +115,14 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
   skill first; never merge by Claude).
 
 
+### Memory writer (added late 2026-12-21, uncompiled)
+- `MemoryKeeper.kt`: after a turn ends (run-state transition in `ChatViewModel`), if 4+ new
+  messages and a key is set, calls an OpenAI-compatible `/chat/completions` and saves the update.
+  Honours 429 `Retry-After`. Off by default. Settings (URL default Groq, model, key) are in
+  encrypted preferences and edited on the Project memory screen. The user must enter a model name.
+- Untested against a real provider. Only one unit test (off / non-https).
+- `fix/termux-lock` CI passed (all 3 runs). It is NOT merged into main or into this branch.
+
 ### CI status (2026-12-21 evening)
 - `Android CI` on `main` failed: 404 for `libtalloc_2.5.0` (removed from the Termux mirror).
 - Fix pushed on branch `fix/termux-lock` (from `main`): lock pins 2.6.0 for aarch64 and x86_64;
