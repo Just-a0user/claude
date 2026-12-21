@@ -1,15 +1,25 @@
 # Session Handoff — Free Multi-AI Android Coding Assistant
 
-Written: 2026-12-20. Repo: `Just-a0user/limit-bypass-for-claude`, branch `main`.
-Everything below reflects the state after commit `6d5f455`.
+Written: 2026-12-20, updated 2026-12-21 (end of session 3). Repo: `Just-a0user/limit-bypass-for-claude`, branch `main`.
+Code state: unchanged since commit `6d5f455` (session 1). Session 2 only read the repo; it changed
+no code. `main` HEAD seen at the start of session 2 was `e6d8dbad` (later than `6d5f455`; its
+content was not inspected beyond the file listings below).
+
+**Session 3 (2026-12-21) status of this file:** the GitHub connector/App is still not authorised
+for writes (`add_repo` reported `push_check: refused`; `gh` token invalid). Claude could clone and
+read the repo, but could not push. This version was written to `docs/SESSION_HANDOFF.md` in the
+local clone and handed to the user as a file to upload. Until it is on `main`, the repo still has
+the older session 1 handoff (commit `e6d8dba`, says "state after `6d5f455`"; it still calls the
+Android project "unrelated").
 
 ## 0. Paste this into a new session
 
 > I am continuing a project. Read `docs/SESSION_HANDOFF.md` and `freeassist-core/README.md` in
-> GitHub repo `Just-a0user/limit-bypass-for-claude` first. Goal: a free (EUR 0), Android-only
-> multi-AI coding assistant with cloud inference and automatic, context-preserving switching
-> between legitimately available providers. Continue with section 8 ("Next steps"). Keep the
-> rules in section 6. Be honest about what is untested.
+> GitHub repo `Just-a0user/limit-bypass-for-claude` first. The repo IS the open-source Android app
+> AndCode (MIT) plus our `freeassist-core/` folder. Goal: a free (EUR 0), Android-only multi-AI
+> coding assistant. Plan: integrate our context manager (project memory + handover) and provider
+> failover into AndCode instead of building a new UI. Continue with section 8 ("Next steps"). Keep
+> the rules in section 6. Be honest about what is untested.
 
 ## 1. The user's goal (original requirements, condensed)
 
@@ -25,12 +35,13 @@ Everything below reflects the state after commit `6d5f455`.
   debugging, explanations, terminal or safe cloud execution if available, git, history/backups.
 - UI: modern premium dark UI, smooth animations, clean chat, account switching with status and
   limit indicators, project dashboard, workspace; chats/projects/accounts/settings separated.
-- First research whether an existing Android app already satisfies this (verify availability,
-  real pricing, PC requirement, cloud processing, multi-provider/account, persistent context and
-  handover). Do not recommend paid apps as free. If none exists, propose a realistic architecture.
-- The user asked for the result to be written to the GitHub repo above, then said "build it".
-- The user writes German and English. Recent messages were English. They prefer short, plain
-  explanations (they once asked for ELI5, then asked for the factual version).
+- First research whether an existing Android app already satisfies this. Do not recommend paid apps
+  as free. If none exists, propose a realistic architecture.
+- The user writes German and English. In session 2 they wrote German (short, informal, impatient
+  with long explanations). Reply in the language of their latest message, keep it short and plain.
+- Session 2: the user said "do what you need / what is good for the goal, but UPDATE SESSION
+  HANDOFF at the end". They agreed to use the existing app as the base. They call the app
+  "andcore"; it is **AndCode**. Our folder is `freeassist-core`.
 
 ## 2. Key decisions and why
 
@@ -41,17 +52,23 @@ Everything below reflects the state after commit `6d5f455`.
    paid, user-supplied API key* provider, off by default. Failover goes to *other legitimately
    configured providers*, or waits for the reset.
 2. **Core written in plain Java (no dependencies), not Kotlin.** Reason: Kotlin is not installed in
-   the sandbox, so Kotlin code could not have been compiled or tested. Java runs on Android.
-   The Android app layer can still be Kotlin.
+   the sandbox, so Kotlin code could not have been compiled or tested. AndCode is Kotlin, so
+   integration needs a Kotlin port or direct use of the Java classes (Java is callable from Kotlin;
+   `java.nio.file.Files` needs API 26+, check AndCode's min SDK).
 3. **Context is rebuilt per request** (handover prompt as the system message) instead of relying on
    provider-side sessions, so any provider can answer any turn. Trade-off: more tokens per request,
    which matters on free tiers.
 4. **Memory updates are never trusted blindly:** invalid/empty model answers do not change memory.
-5. **New code lives in its own folder** (`freeassist-core/`) because the repo already contains an
-   unrelated-looking Android/Gradle project (`app/`, `build.gradle.kts`, `fastlane/`, many README
-   translations, etc.). Nothing existing was modified. The core is NOT wired into that Gradle build.
-   Note the repo name ("limit-bypass-...") suggests bypassing limits; the docs state that this
-   project does not do that. The user may want to rename the repo.
+5. **CORRECTED in session 2: the pre-existing project in the repo is not unrelated.** It is
+   **AndCode** (upstream `yuga-hashimoto/and-code`, MIT licence, package
+   `com.yugahashimoto.andcode`): a mature open-source Android coding-agent app (Kotlin, Jetpack
+   Compose, Material 3). Session 1 wrongly called it "unrelated-looking". Decision: **use AndCode as
+   the base and integrate `freeassist-core` into it, rather than build a new UI.** Do not build a
+   second UI. Keep AndCode's `LICENSE`, `THIRD_PARTY_*` notices and README attribution intact.
+6. **Do not copy code from GPL apps** (e.g. GPT Mobile is GPL-3.0). MIT apps (AndCode, Agora,
+   MultiGPT) are licence-compatible; Agent Studio's licence was not found, so do not copy from it.
+7. The repo name ("limit-bypass-...") suggests bypassing limits; the docs state this project does
+   not do that. The user may want to rename the repo.
 
 ## 3. What was done, in order (commits on `main`)
 
@@ -62,41 +79,85 @@ Everything below reflects the state after commit `6d5f455`.
 | `53d4790` | Json, ChatMessage, KeyProvider, ChatTransport, HttpChatTransport, ProjectStore, ChatSession, SessionTest; router gets `pick(excludeIds)` and treats network failure (status 0) like a short server-error cooldown |
 | `6d5f455` | ContextUpdater, UpdaterTest; `ProjectContext.summarizedMessageCount` persisted in ProjectStore; README usage example |
 
-## 4. Research summary (details in the research doc; all from web sources, nothing run on a device)
+Session 2 (no commits): confirmed the files from section 5a exist on `main` (listing only; the
+tests were NOT re-run, the "61 checks" are still the session 1 claim); researched open-source UI
+bases; discovered AndCode; read `SessionHandoff.kt`; branch creation and file writes failed with 403.
 
-- **No existing app meets all requirements.** Closest: *Lamsa Agent* (open source MIT, BYOK:
-  OpenRouter/Gemini/OpenAI/Anthropic/OpenAI-compatible, Plan/Build coding workspaces, MCP) and
-  *Codeo* (open source, any OpenAI-compatible endpoint, code mode needs Termux, encrypted local
-  chats/memory). Neither was found to have multi-provider failover or a context manager. Their
-  actual behaviour and stability are UNVERIFIED.
-- Excluded: OpenCode Mobile (needs own opencode server), Android Studio BYOA and ZeroLimit
-  (desktop), Doneva (automation, not coding). `llmbuffet` (Python gateway with failover across ~15
-  free providers) is a useful idea for the router but not an Android app; untested on Termux.
-- Free API tiers (approximate, change often, verify on the day): Google Gemini (per-project limits;
-  a 2026 terms change reportedly restricts free-tier use for serving end users in EEA/CH/UK),
-  Groq, Cerebras, Mistral (free tier may use data for training), OpenRouter `:free` models
-  (~20 RPM, ~50 requests/day without credits; ToS forbids reselling/competing service; extra
-  accounts do not multiply capacity), Cloudflare Workers AI, NVIDIA API catalog. Some require phone
-  verification. Free models are weaker than flagship models.
+## 4. Research summary (all from web sources, nothing run on a device)
+
+- **No existing app meets all requirements.** Closest: *Lamsa Agent* (MIT, BYOK, Plan/Build
+  workspaces, MCP) and *Codeo* (open source, OpenAI-compatible, code mode needs Termux). Neither was
+  found to have multi-provider failover or a context manager. Behaviour and stability UNVERIFIED.
+- **Session 2 candidates for a UI base** (from READMEs/search snippets, not run):
+  - **AndCode** (this repo, MIT): native GUI for coding agents (OpenCode, Claude Code, Codex,
+    Antigravity) running on-device via PRoot, or against a remote OpenCode server; file browser with
+    syntax highlighting, diff viewer, git status/diffs, embedded terminal, tool approvals, sessions,
+    schedules, Keystore-encrypted credentials, GitHub Actions CI, F-Droid. Has a "handoff" to switch
+    agent mid-chat, also offered from rate-limit error cards (see 5b). Chosen as the base.
+  - **Agora** (MIT): BYOK, many/custom providers, file I/O; large (llama.cpp JNI, remote shell).
+  - **GPT Mobile** (GPL-3.0): multi-model chat, Material 3. Copyleft, so no code reuse.
+  - **MultiGPT** (MIT): simple multi-model chat, not coding-oriented.
+  - **Agent Studio** (licence not found): Keystore, skills, GitHub browser. Do not copy code.
+- Excluded earlier: OpenCode Mobile (needs own opencode server), Android Studio BYOA and ZeroLimit
+  (desktop), Doneva (automation). `llmbuffet` (Python gateway with failover across ~15 free
+  providers) is a useful idea for the router but not an Android app.
+- Free API tiers (approximate, change often, verify on the day): Google Gemini (a 2026 terms change
+  reportedly restricts free-tier use for serving end users in EEA/CH/UK), Groq, Cerebras, Mistral
+  (free tier may use data for training), OpenRouter `:free` models (~20 RPM, ~50 requests/day without
+  credits; extra accounts do not multiply capacity), Cloudflare Workers AI, NVIDIA API catalog.
+  Free models are weaker than flagship models.
 - To the best of the research, the Claude API has no permanent free tier (verify in official docs).
+- **Cost caveat for AndCode:** it launches official CLIs (Claude Code, Codex, ...) that need the
+  user's own accounts, partly paid. EUR 0 only holds with free providers (e.g. OpenCode with a free
+  key). Mark paid agents clearly in the UI.
 
-## 5. Current code (`freeassist-core/src/app/freeassist/core/`)
+## 5. Current code
+
+### 5a. `freeassist-core/src/app/freeassist/core/` (plain Java, from session 1)
 
 | File | Responsibility |
 |---|---|
 | `ProviderAccount` | id, provider, baseUrl (OpenAI-compatible), model, contextWindowTokens, `paid` flag, state READY/COOLING_DOWN/INVALID_KEY/DISABLED. No key stored. |
 | `ProviderRouter` | Ordered pick; `pick(excludeIds)`; `report(account, httpStatus, retryAfterSecs)`: 2xx resets counter, 429 -> cooldown from Retry-After else 60s doubling to 1h cap, 401/403 -> invalid key, 5xx/0 -> 30s cooldown; paid accounts skipped unless `setAllowPaid(true)`; `earliestReadyMs()`. Injectable Clock. |
 | `ProjectContext` | summary, architecture, currentTask, nextSteps, decisions, tasks (TODO/IN_PROGRESS/DONE), messages, files (path->content), `summarizedMessageCount`. |
-| `HandoverBuilder` | `build(ctx, targetWindowTokens, reserveForReply)`: priority order current task > summary > tasks > decisions > architecture > files, then newest messages that fit; renders in display order; lists omitted items in the prompt ("Left out"). Token estimate = chars/4. |
+| `HandoverBuilder` | `build(ctx, targetWindowTokens, reserveForReply)`: priority order current task > summary > tasks > decisions > architecture > files, then newest messages that fit; renders in display order; lists omitted items ("Left out"). Token estimate = chars/4. |
 | `ChatTransport` / `HttpChatTransport` | OpenAI-style `POST {baseUrl}/chat/completions`, Bearer key, non-streaming, 15s connect / 120s read timeout, parses `choices[0].message.content`, reads `Retry-After` (seconds only), shortens error bodies. |
-| `ChatSession` | `send(text)`: picks account, builds handover for that account's window, sends system(handover)+user(text); on failure reports to router and tries the next account (each account at most once per send); success appends user+assistant messages and adds notices (switch, left-out items); total failure returns `retryAtMs`. |
+| `ChatSession` | `send(text)`: picks account, builds handover for that account's window, sends system(handover)+user(text); on failure reports to router and tries the next account (each at most once per send); success appends messages and adds notices; total failure returns `retryAtMs`. |
 | `ContextUpdater` | `updateIfNeeded(ctx, threshold)` / `update(ctx)`: sends current memory + unsummarised messages to an available account (max 2 attempts), expects one JSON object (summary, architecture, currentTask, nextSteps, decisions_add, tasks), tolerant of code fences; applies only valid non-empty fields; advances `summarizedMessageCount` only on success; fits batch to 60% of the window; truncates messages at 4000 chars. |
-| `ProjectStore` | Save/load `ProjectContext` as JSON via temp file + `Files.move` (REPLACE_EXISTING). Missing file -> empty context. |
+| `ProjectStore` | Save/load `ProjectContext` as JSON via temp file + `Files.move`. Missing file -> empty context. |
 | `Json` | Minimal parser/writer (numbers are `Double`). |
-| `KeyProvider` | `keyFor(accountId)`; to be implemented with Android Keystore. |
-| `SelfTest`, `SessionTest`, `UpdaterTest` | Plain-Java test mains. 21 + 25 + 15 = **61 checks, all passing**. |
+| `KeyProvider` | `keyFor(accountId)`; to be implemented with Android Keystore (AndCode already has Keystore-encrypted storage; reuse it). |
+| `SelfTest`, `SessionTest`, `UpdaterTest` | Plain-Java test mains. 21 + 25 + 15 = **61 checks, passing as of session 1** (not re-run in session 2). |
 
-(An earlier message in the session said "47 checks" when 46 existed; the real total is now 61.)
+### 5b. AndCode: the integration point found in session 2
+
+- Package root: `app/src/main/java/com/yugahashimoto/andcode/` with `core/`, `data/`, `di/`,
+  `feature/` (chat, workspace, terminal, settings, schedule, usage, ...), `runtime/`, `ui/`.
+- `feature/chat/SessionHandoff.kt` (blob sha `d23d0802a5abdcaff4e03ad57087ebab4c70179a` when read):
+  `buildHandoffPrompt(messages, maxChars = 6000)` and `buildHandoffContext(messages, sourceLabel,
+  maxChars = 6000)` produce a plain **transcript** (newest messages that fit in 6000 chars, no
+  summary/tasks/decisions), wrapped in `[AndCode handoff context ...]` markers that are stripped
+  again before display (`stripHandoffContext`). `appendHandoffContext` prefixes it to the user's
+  next prompt. **This is where our handover should plug in.**
+- **Call sites found in session 3** (via `grep` on a local clone), all in
+  `feature/chat/ChatViewModel.kt` (use `sed -n` ranges, the file is ~250 KB):
+  - ~l.963: initial `pendingHandoffContext` from `continuation.messages` (agent switch).
+  - ~l.1636: `pendingHandoffContext` rebuilt from `continuityStore?.load(...)` records
+    (`transcriptPrefix`), only if `!delivered`.
+  - ~l.2123: `pendingHandoffContext` from `seedMessages` when a continuation is applied.
+  - ~l.3235: `promptRequest(...)` does `appendHandoffContext(handoffContext, prompt.text)`, i.e. the
+    block is prefixed to the first prompt on the new agent.
+  Best hook: inside `buildHandoffContext` (one place covers all three builders) or a wrapper that
+  adds the memory block before the transcript. Other relevant files: `RateLimitIndicator.kt`,
+  `ChatErrorPresentation.kt`, `ModelAndRuntimePickerSheet.kt`, `ChatHomeScreen.kt` (~139 KB).
+- `AGENTS.md` (read in session 3): ALWAYS create a worktree with `scripts/new-worktree.sh <branch>`
+  (never `git worktree add`; based on `origin/main`); work only inside it; keep the todo list in
+  sync; before a PR run the `pre-pr-review` skill (`repo-reviewer` subagent must `APPROVE`); open a
+  PR against `main`, wait for CI, and **never merge it yourself**. `CONTRIBUTING.md` (~2.5 KB) was
+  not read yet.
+- CI (per README) runs `./gradlew detekt spotlessCheck :app:lintGithubDebug
+  :app:testGithubDebugUnitTest :app:assembleGithubDebug :app:assembleGithubRelease` (Gradle
+  flavor `github`). New Kotlin must pass detekt/spotless/lint, which cannot be checked here.
 
 ## 6. Rules for whoever continues (do not break these)
 
@@ -107,12 +168,16 @@ Everything below reflects the state after commit `6d5f455`.
 - Never commit API keys. Keys belong in Android Keystore via `KeyProvider`.
 - Warn users that free tiers may train on prompts; no secrets in prompts to unchecked providers.
 - State plainly what is untested. Do not invent provider limits or app capabilities.
-- Do not overwrite the pre-existing files in the repo.
+- Changes to existing AndCode files must be minimal and additive (prefer new files plus one small
+  hook). Keep `LICENSE` (MIT) and `THIRD_PARTY_*` files. **Do not commit unbuilt Kotlin directly to
+  `main`**: a compile error would break the user's app build. Use a branch (see section 7).
 
-## 7. Environment facts (sandbox used so far)
+## 7. Environment facts
 
 - Bash tool had **no network**, no Android SDK, no `kotlinc`, no `javac` binary, no Gradle.
-- Java 21 JRE with the `jdk.compiler` module works. Compile and test like this:
+  Android/Kotlin code can NOT be compiled or tested in the sandbox. Builds must run in GitHub
+  Actions (free for public repos); the user must paste failing logs back.
+- Java 21 JRE with the `jdk.compiler` module works for the plain-Java core:
   ```sh
   cd freeassist-core
   mkdir -p out
@@ -121,52 +186,71 @@ Everything below reflects the state after commit `6d5f455`.
   java -cp out app.freeassist.core.SessionTest
   java -cp out app.freeassist.core.UpdaterTest
   ```
-  (`--release 17` did not work there; `-source 17 -target 17` prints a harmless warning. A normal
-  JDK can use `javac -d out ...`.)
-- The GitHub connector can read/write the repo (it was used for every commit).
+  (`--release 17` did not work there; `-source 17 -target 17` prints a harmless warning.)
+- Session 3: shallow `git clone` over HTTPS works (read-only); the push check was `refused` and the
+  `gh` CLI token was invalid. A local clone at `/home/claude/limit-bypass-for-claude` is
+  sandbox-only and may disappear.
+- GitHub connector: in session 1 it could write to `main` (every commit). **In session 2 it was
+  read-only in practice:** `create_branch` and `create_or_update_file` both failed with
+  `403 Resource not accessible by integration` (cause not investigated; probably the connector's
+  repository permissions or token scope). Reads and directory listings worked. `search_code`
+  returned nothing for this repo. Fix: the user should grant the connector write access (Contents:
+  read and write) for this repo, or upload files by hand. Workaround for branches: the user creates
+  an empty branch `freeassist-integration` in the GitHub web UI.
 
 ## 8. Next steps (priority order)
 
-1. **Real-provider smoke test** with one free key (Groq or Gemini via its OpenAI-compatible URL).
-   Check `HttpChatTransport` end to end, real `429` + `Retry-After` behaviour, and whether free
-   models obey the ContextUpdater JSON format. Tune the prompt if not.
-2. **File tracking and edits:** scan the workspace, fill `ProjectContext.files` by relevance
-   (recent edits, imports, search); have models return unified diffs or whole-file blocks; build a
-   diff parser/applier with preview and undo; snapshot before each AI edit.
-3. **Android integration:** new Gradle module for the core (min SDK note: `java.nio.file.Files`
-   needs API 26+), Keystore-backed `KeyProvider`, persist router/account configuration (it is
-   currently in memory only), run network/IO off the main thread, foreground-safe saving.
-4. **UI (Jetpack Compose, Material 3, dark):** dashboard, chat, workspace (editor + file tree +
-   diff review), accounts with status chips (Ready / Cooling down until HH:MM / Invalid key / Paid),
-   settings. Format `retryAtMs` (currently epoch ms in a notice string). Show "unknown" instead of
-   invented quota numbers.
-5. **Git and backups** (JGit), export zip; optional Termux or CI (GitHub Actions) for running/building.
-6. Extras: streaming responses, better token counting, optional embedding-free relevance search,
-   export of the handover packet for manual use in other apps, user-visible privacy warnings.
+1. **Restore write access** (section 7) or have the user upload this file as
+   `docs/SESSION_HANDOFF.md`, and get a safe branch. `AGENTS.md` and the call sites are done
+   (section 5b); still read `CONTRIBUTING.md`. For write access the user must install the Claude
+   GitHub App for their account (https://github.com/apps/claude/installations/select_target) or
+   reconnect GitHub in claude.ai connector settings.
+2. **Handover integration (the most important goal).** Add a new Kotlin file in `feature/chat/`
+   (e.g. `FreeAssistMemory.kt`): per-project memory (summary, current task, next steps, decisions,
+   tasks) stored as JSON in app-private storage using `org.json` (no new dependency), plus a port of
+   `HandoverBuilder` (priority order, budget per target window, "Left out" list). Hook it into
+   `buildHandoffContext` as an optional memory block placed before the transcript, so existing
+   callers keep working. Add JUnit tests for the pure functions.
+3. **Memory updates.** AndCode talks to agent CLIs, not to raw HTTP APIs, so `ContextUpdater` needs
+   either (a) its own direct call with a user-supplied free key (port `HttpChatTransport`/OkHttp,
+   key via AndCode's Keystore storage), or (b) a prompt that asks the currently active agent to
+   emit the JSON update. Decide with the user; (a) works even when the agent is rate limited.
+4. **Provider status in the UI:** show Ready / Cooling down until HH:MM / Invalid key / Paid in the
+   existing `RateLimitIndicator` and runtime/model picker; format times; show "unknown" instead of
+   invented quota numbers; label paid agents (Claude Code, Codex with paid accounts).
+5. **Real-provider smoke test** of `HttpChatTransport` and the ContextUpdater JSON format with one
+   free key (Groq or Gemini via its OpenAI-compatible URL). Needs the user's device/network.
+6. **Automatic failover inside AndCode:** on a rate-limit error card, offer/perform the switch to
+   the next configured permitted agent with the new handover (AndCode already offers a manual
+   switch there).
+7. **File edits:** AndCode already has diff viewing and agent-driven edits; check before building
+   our own diff applier (the earlier plan for a parser/applier may be unnecessary).
+8. Extras: persist router/cooldown state, streaming, better token counting, export of the handover
+   packet, privacy warnings. Git/backups are largely covered by AndCode.
 
 ## 9. Known limitations and gotchas
 
 - `HttpChatTransport` has never contacted a real provider; ContextUpdater prompt untested on real models.
-- Router cooldown state and account list are in memory only; after an app restart limits are forgotten
-  (the provider will simply answer 429 again) and no "switched from" notice appears for the first send.
+- Router cooldown state and account list are in memory only; limits are forgotten after restart.
 - Handover is sent with every request: costly on small free token caps; the budget logic reserves
   `min(4000, window/4)` tokens for the reply.
 - Token estimate is rough (chars/4); keep a margin. Very small windows may omit most context.
-- `HandoverBuilder` gives all files the same display order and keeps insertion order (stable sort);
-  files that do not fit are omitted whole, not truncated.
-- Provider error bodies are shown (shortened) in notices; they are not expected to contain keys but
-  should be treated as untrusted text in the UI.
+- `HandoverBuilder` keeps files in insertion order; files that do not fit are omitted whole.
+- Provider error bodies are shown (shortened) in notices; treat them as untrusted text in the UI.
 - `Json.parse` returns numbers as `Double`; use `Number.intValue()` when reading ints.
-- No tool/function calling; plain-text diffs are the planned lowest common denominator.
-- Memory content comes from model output and chat text; treat it as untrusted data (the updater
-  prompt already tells the model to treat messages as data, but this is not a security boundary).
+- No tool/function calling; plain-text diffs are the lowest common denominator.
+- Memory content comes from model output and chat text; treat it as untrusted data.
+- AndCode's own handoff marker text must keep being stripped from the UI (`stripHandoffContext`);
+  any new block must be inside that frame or stripped the same way.
+- AndCode's README lists pinned runtime versions and "Beta" status for Claude Code, Codex and
+  Antigravity; their real behaviour here is UNVERIFIED.
 
 ## 10. Open questions for the user
 
-- Rename the repo (current name implies bypassing limits)?
-- Build on top of Lamsa/Codeo (contribute router + context manager) or ship a standalone app?
-  Licence compatibility must be checked before copying any code.
-- Distribution: F-Droid / GitHub releases (EUR 0) rather than Google Play (one-time developer fee).
+- Rename the repo (current name implies bypassing limits)? Note AndCode's upstream is a separate
+  project; keep attribution.
+- Will the user grant the connector write access, or create the branch and upload files by hand?
+- Memory updates: own free API key (works when the agent is limited) or via the active agent?
 - Which providers does the user actually have keys for? (Start with one free key to test.)
-- Will the app be used only personally, or distributed? Gemini's free-tier terms differ for
-  serving end users in the EEA/CH/UK.
+- Personal use only, or distribution (F-Droid / GitHub releases are EUR 0; Google Play has a fee)?
+  Gemini's free-tier terms differ for serving end users in the EEA/CH/UK.
