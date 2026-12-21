@@ -16,7 +16,10 @@ internal fun isCarriedMessageId(id: String): Boolean = id.startsWith(CARRIED_MES
 fun buildHandoffPrompt(
     messages: List<ChatMessage>,
     maxChars: Int = 6000,
+    memoryBlock: String = "",
 ): String {
+    val memory = memoryBlock.trim()
+    val memoryLength = if (memory.isEmpty()) 0 else memory.length + 2
     val lines =
         messages.mapNotNull { message ->
             val text = message.text.trim()
@@ -24,10 +27,10 @@ fun buildHandoffPrompt(
             val role = if (message.isUser) "User" else "Assistant"
             "$role: $text"
         }
-    if (lines.isEmpty()) return HANDOFF_HEADER
+    if (lines.isEmpty()) return if (memory.isEmpty()) HANDOFF_HEADER else "$HANDOFF_HEADER\n\n$memory"
 
     val kept = ArrayDeque<String>()
-    var length = HANDOFF_HEADER.length + 2
+    var length = HANDOFF_HEADER.length + 2 + memoryLength
     for (line in lines.asReversed()) {
         val addedLength = line.length + 2
         if (kept.isNotEmpty() && length + addedLength > maxChars) break
@@ -38,6 +41,10 @@ fun buildHandoffPrompt(
     return buildString {
         append(HANDOFF_HEADER)
         append("\n\n")
+        if (memory.isNotEmpty()) {
+            append(memory)
+            append("\n\n")
+        }
         append(kept.joinToString("\n\n"))
     }
 }
@@ -53,10 +60,11 @@ internal fun buildHandoffContext(
     messages: List<ChatMessage>,
     sourceLabel: String? = null,
     maxChars: Int = 6000,
+    memoryBlock: String = "",
 ): String {
     val label = escapeHandoffFrame(sourceLabel.orEmpty().replace(Regex("\\s+"), " ").trim().take(60))
     val opening = if (label.isEmpty()) "$HANDOFF_CONTEXT_OPEN]" else "$HANDOFF_CONTEXT_OPEN · $label]"
-    val body = escapeHandoffFrame(buildHandoffPrompt(messages, maxChars))
+    val body = escapeHandoffFrame(buildHandoffPrompt(messages, maxChars, memoryBlock))
     return buildString {
         append(opening)
         append('\n')
