@@ -124,7 +124,12 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
 - The memory screen pre-fills the last project chatted in (`last-project.txt` in the store dir).
 - `fix/termux-lock` CI passed (all 3 runs). It is NOT merged into main or into this branch.
 
-### CI status (2026-12-21 evening)
+### CI status (2026-12-21 22:35)
+- `fix/termux-lock` was merged into `main` by the user (PR #1, `816b370`); `main` is merged into
+  `feature/freeassist-memory-v2`. The feature PR is open. Its previous CI run failed on libtalloc
+  plus 5 detekt findings (fixed in `cb97340`). Next: read the new run.
+
+### Earlier CI status (2026-12-21 evening)
 - `Android CI` on `main` failed: 404 for `libtalloc_2.5.0` (removed from the Termux mirror).
 - Fix pushed on branch `fix/termux-lock` (from `main`): lock pins 2.6.0 for aarch64 and x86_64;
   checksums computed from the .deb files the user downloaded from the Termux pool. Needs a PR to
