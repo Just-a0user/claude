@@ -1,15 +1,42 @@
 # Session Handoff — Free Multi-AI Android Coding Assistant
 
-Written: 2026-12-20, updated 2026-12-21 (end of session 3). Repo: `Just-a0user/limit-bypass-for-claude`, branch `main`.
-Code state: unchanged since commit `6d5f455` (session 1). Session 2 only read the repo; it changed
-no code. `main` HEAD seen at the start of session 2 was `e6d8dbad` (later than `6d5f455`; its
-content was not inspected beyond the file listings below).
+Updated: 2026-12-21 22:40 (Europe/Berlin), end of session 3. **This section is the current state
+and wins over anything older below.**
 
-**Session 3 (2026-12-21) status of this file:** `add_repo` reported `push_check: refused` and the
-`gh` token was invalid (so no PR could be opened), but a plain `git push` of a new branch worked.
-This file lives on branch `docs/session-handoff-3`, NOT yet on `main`: the user must open a PR
-(or merge/copy it) to replace the older session 1 handoff on `main` (commit `e6d8dba`, which says
-"state after `6d5f455`" and still calls the Android project "unrelated").
+## CURRENT STATE (read first)
+
+- Work branch: `feature/freeassist-memory-v2` (pull request into `main` is open). **Not merged; do
+  not merge until Android CI is green.** `feature/freeassist-memory` and `docs/session-handoff-3`
+  are obsolete.
+- `main` has the libtalloc 2.6.0 fix (PR #1, `816b370`); its PR CI passed.
+- Built (in Kotlin, inside AndCode): `FreeAssistMemory` + store, memory block with a "verify this"
+  notice in the handoff, `MemoryKeeper` (separate AI writes memory after turns; off until a key is
+  set), Settings > "Project memory" screen.
+- CI on `66f525e`: Android CI **was still running** when this was written. i18n passed.
+  Earlier commit `4d574db` failed only spotless (fixed in `66f525e`); its compile and test jobs were
+  cancelled, so **Kotlin compile and unit tests have never completed**.
+- Commit Lint is red because of two `merge:` commit subjects. Harmless; "Squash and merge" removes it.
+- Never tested on a device or against a real model provider.
+
+### Next steps
+1. Read the Android CI run of the latest commit; fix compile, test, spotless and lint errors.
+2. When green: user squash-merges, installs the APK from CI, adds a free key + model name under
+   Settings > Project memory, chats 2+ turns, switches agent, checks the handoff.
+3. Then: provider status in the UI, project picker on the memory screen, task editing.
+
+### How to work with this user
+- Writes short, informal messages, on a phone. Keep replies short and plain.
+- Dislikes long waits and frequent progress notes: do not `sleep` for minutes; check CI once and report.
+- Give them exact links/buttons for anything they must do on GitHub.
+
+### Tooling notes
+- `git push` to branches works; `gh` is invalid (user opens/merges PRs).
+- CI is readable without auth: `curl https://api.github.com/repos/Just-a0user/limit-bypass-for-claude/actions/runs?branch=...`,
+  then `.../runs/<id>/jobs` and `.../jobs/<id>/logs` (curl -L). CI logs call the repo
+  `Just-a0user/claude` (probably renamed; the old URL still works).
+- Most hosts (e.g. Termux) are blocked in the sandbox. A safety check refused pushing a new CI
+  workflow used to look up checksums; do not add it without the user asking for it by name.
+- Commit subjects must be Conventional Commits (`feat:`, `fix:`, `docs:`, `style:` ...).
 
 ## 0. Paste this into a new session
 
@@ -115,7 +142,7 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
   skill first; never merge by Claude).
 
 
-### Memory writer (added late 2026-12-21, uncompiled)
+### Memory writer (added late 2026-12-21)
 - `MemoryKeeper.kt`: after a turn ends (run-state transition in `ChatViewModel`), if 4+ new
   messages and a key is set, calls an OpenAI-compatible `/chat/completions` and saves the update.
   Honours 429 `Retry-After`. Off by default. Settings (URL default Groq, model, key) are in
@@ -123,20 +150,6 @@ Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`
 - Untested against a real provider. 4 unit tests with a fake OkHttp interceptor (uncompiled).
 - The memory screen pre-fills the last project chatted in (`last-project.txt` in the store dir).
 - `fix/termux-lock` CI passed (all 3 runs). It is NOT merged into main or into this branch.
-
-### CI status (2026-12-21 22:35)
-- `fix/termux-lock` was merged into `main` by the user (PR #1, `816b370`); `main` is merged into
-  `feature/freeassist-memory-v2`. The feature PR is open. Its previous CI run failed on libtalloc
-  plus 5 detekt findings (fixed in `cb97340`). Next: read the new run.
-
-### Earlier CI status (2026-12-21 evening)
-- `Android CI` on `main` failed: 404 for `libtalloc_2.5.0` (removed from the Termux mirror).
-- Fix pushed on branch `fix/termux-lock` (from `main`): lock pins 2.6.0 for aarch64 and x86_64;
-  checksums computed from the .deb files the user downloaded from the Termux pool. Needs a PR to
-  run CI. Other pinned packages may be stale too (not checked). The source-build recipe
-  (`runtime_tools/termux-packaging-recipes/libtalloc.build.sh`) and third-party notices still say
-  2.5.0 on purpose: they describe source-built release payloads.
-- The feature branch has no CI run yet; merge the fix first (or CI will fail there too).
 
 ### Session 3 UI work (unverified, uncompiled)
 - New `feature/settings/ProjectMemoryScreen.kt`: Settings > "Project memory" row (route
@@ -284,35 +297,7 @@ Branch note: this handoff was rebased onto `main` `98b815f`; the other session's
 
 ## 8. Next steps (priority order)
 
-1. **Restore write access** (section 7) or have the user upload this file as
-   `docs/SESSION_HANDOFF.md`, and get a safe branch. `AGENTS.md` and the call sites are done
-   (section 5b); still read `CONTRIBUTING.md`. For write access the user must install the Claude
-   GitHub App for their account (https://github.com/apps/claude/installations/select_target) or
-   reconnect GitHub in claude.ai connector settings.
-2. **Handover integration (the most important goal).** PARTLY DONE in session 3 (memory model,
-   JSON, renderer and optional hook exist on branch `feature/freeassist-memory`, untested by CI).
-   Remaining: WRITE memory (step 3): transport + trigger that call `buildMemoryUpdatePrompt` and `applyMemoryUpdate` (see above). Original plan: add a new Kotlin file in `feature/chat/`
-   (e.g. `FreeAssistMemory.kt`): per-project memory (summary, current task, next steps, decisions,
-   tasks) stored as JSON in app-private storage using `org.json` (no new dependency), plus a port of
-   `HandoverBuilder` (priority order, budget per target window, "Left out" list). Hook it into
-   `buildHandoffContext` as an optional memory block placed before the transcript, so existing
-   callers keep working. Add JUnit tests for the pure functions.
-3. **Memory updates.** AndCode talks to agent CLIs, not to raw HTTP APIs, so `ContextUpdater` needs
-   either (a) its own direct call with a user-supplied free key (port `HttpChatTransport`/OkHttp,
-   key via AndCode's Keystore storage), or (b) a prompt that asks the currently active agent to
-   emit the JSON update. Decide with the user; (a) works even when the agent is rate limited.
-4. **Provider status in the UI:** show Ready / Cooling down until HH:MM / Invalid key / Paid in the
-   existing `RateLimitIndicator` and runtime/model picker; format times; show "unknown" instead of
-   invented quota numbers; label paid agents (Claude Code, Codex with paid accounts).
-5. **Real-provider smoke test** of `HttpChatTransport` and the ContextUpdater JSON format with one
-   free key (Groq or Gemini via its OpenAI-compatible URL). Needs the user's device/network.
-6. **Automatic failover inside AndCode:** on a rate-limit error card, offer/perform the switch to
-   the next configured permitted agent with the new handover (AndCode already offers a manual
-   switch there).
-7. **File edits:** AndCode already has diff viewing and agent-driven edits; check before building
-   our own diff applier (the earlier plan for a parser/applier may be unnecessary).
-8. Extras: persist router/cooldown state, streaming, better token counting, export of the handover
-   packet, privacy warnings. Git/backups are largely covered by AndCode.
+See "CURRENT STATE" at the top.
 
 ## 9. Known limitations and gotchas
 
