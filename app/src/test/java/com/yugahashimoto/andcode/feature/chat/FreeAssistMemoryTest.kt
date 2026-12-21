@@ -77,3 +77,29 @@ class FreeAssistMemoryTest {
         assertEquals(1, Regex("""\[/AndCode handoff context]""").findAll(context).count())
     }
 }
+
+class FreeAssistMemoryStoreTest {
+    @get:org.junit.Rule
+    val folder = org.junit.rules.TemporaryFolder()
+
+    @Test
+    fun `missing key loads an empty memory`() {
+        assertTrue(FreeAssistMemoryStore(folder.newFolder()).load("nope").isEmpty())
+    }
+
+    @Test
+    fun `save then load returns the same memory`() {
+        val store = FreeAssistMemoryStore(folder.newFolder())
+        val memory = FreeAssistMemory(summary = "s", nextSteps = listOf("a"))
+        assertTrue(store.save("project/1", memory))
+        assertEquals(memory, store.load("project/1"))
+    }
+
+    @Test
+    fun `unsafe keys cannot escape the folder`() {
+        val dir = folder.newFolder()
+        val store = FreeAssistMemoryStore(dir)
+        assertTrue(store.save("../../evil", FreeAssistMemory(summary = "x")))
+        assertEquals(listOf(".._.._evil.json"), dir.list().orEmpty().toList())
+    }
+}

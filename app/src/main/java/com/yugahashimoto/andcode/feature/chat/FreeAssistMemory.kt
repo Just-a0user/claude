@@ -134,3 +134,47 @@ internal fun renderMemoryBlock(
         }
     }
 }
+
+/**
+ * Stores one [FreeAssistMemory] per key as `<key>.json` inside [dir] (app-private storage in the
+ * app). Keys are reduced to a safe file name. Writes go through a temp file so a crash cannot leave
+ * a half-written memory behind.
+ */
+internal class FreeAssistMemoryStore(
+    private val dir: java.io.File,
+) {
+    fun load(key: String): FreeAssistMemory {
+        val file = fileFor(key)
+        if (!file.isFile) return FreeAssistMemory()
+        return try {
+            FreeAssistMemory.fromJson(file.readText(Charsets.UTF_8))
+        } catch (_: java.io.IOException) {
+            FreeAssistMemory()
+        }
+    }
+
+    /** Returns false when the memory could not be written. */
+    fun save(
+        key: String,
+        memory: FreeAssistMemory,
+    ): Boolean =
+        try {
+            dir.mkdirs()
+            val target = fileFor(key)
+            val temp = java.io.File(dir, "${target.name}.tmp")
+            temp.writeText(memory.toJson(), Charsets.UTF_8)
+            java.nio.file.Files.move(
+                temp.toPath(),
+                target.toPath(),
+                java.nio.file.StandardCopyOption.REPLACE_EXISTING,
+            )
+            true
+        } catch (_: java.io.IOException) {
+            false
+        }
+
+    private fun fileFor(key: String): java.io.File {
+        val safe = key.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifEmpty { "default" }
+        return java.io.File(dir, "$safe.json")
+    }
+}
