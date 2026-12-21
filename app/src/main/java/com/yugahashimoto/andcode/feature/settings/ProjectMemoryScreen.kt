@@ -115,6 +115,13 @@ private fun AiModelSettings(
             text = stringResource(R.string.freeassist_model_warning),
             style = MaterialTheme.typography.bodyMedium,
         )
+        ProviderPresets { preset ->
+            // A key belongs to one provider: never carry it over to another address.
+            val isSaved = preset.baseUrl == settings.memoryApiUrl
+            apiUrl = preset.baseUrl
+            apiModel = if (isSaved) settings.memoryModel else ""
+            apiKey = if (isSaved) settings.memoryApiKey else ""
+        }
         OutlinedTextField(
             value = apiUrl,
             onValueChange = { apiUrl = it },
@@ -147,6 +154,20 @@ private fun AiModelSettings(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.freeassist_model_save))
+        }
+    }
+}
+
+@Composable
+private fun ProviderPresets(onPick: (MemoryProviderPreset) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        MEMORY_PROVIDER_PRESETS.forEach { preset ->
+            OutlinedButton(
+                onClick = { onPick(preset) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(preset.name)
+            }
         }
     }
 }
