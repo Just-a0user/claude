@@ -82,6 +82,22 @@ Session 2 (no commits): confirmed the files from section 5a exist on `main` (lis
 tests were NOT re-run, the "61 checks" are still the session 1 claim); researched open-source UI
 bases; discovered AndCode; read `SessionHandoff.kt`; branch creation and file writes failed with 403.
 
+Session 3 (branch `feature/freeassist-memory`, based on `docs/session-handoff-3`; NOT on `main`):
+- Added `app/src/main/java/com/yugahashimoto/andcode/feature/chat/FreeAssistMemory.kt`:
+  `FreeAssistMemory` (summary, currentTask, nextSteps, decisions, tasks), `toJson`/`fromJson`
+  (`org.json`, never throws), `renderMemoryBlock(memory, maxChars = 3000)` (priority: current task,
+  summary, tasks, decisions, next steps; whole sections dropped and named in "Left out").
+- `SessionHandoff.kt`: `buildHandoffContext(..., memory: FreeAssistMemory? = null)` puts the memory
+  block inside the handoff frame before the transcript (escaped like the transcript, so it is
+  stripped by `stripHandoffContext`). Default `null` = old behaviour; **no caller passes memory
+  yet**, so the app behaves exactly as before.
+- Added `app/src/test/.../feature/chat/FreeAssistMemoryTest.kt` (8 JUnit tests).
+- **None of this was compiled or run** (no Kotlin/Gradle here). It must pass CI
+  (`./gradlew detekt spotlessCheck :app:lintGithubDebug :app:testGithubDebugUnitTest ...`). If
+  spotless/detekt fail, run `./gradlew spotlessApply` or paste the log to the next session.
+- No PR could be opened (`gh` token invalid). The user must open one (AGENTS.md: pre-pr-review
+  skill first; never merge by Claude).
+
 ## 4. Research summary (all from web sources, nothing run on a device)
 
 - **No existing app meets all requirements.** Closest: *Lamsa Agent* (MIT, BYOK, Plan/Build
@@ -204,7 +220,10 @@ bases; discovered AndCode; read `SessionHandoff.kt`; branch creation and file wr
    (section 5b); still read `CONTRIBUTING.md`. For write access the user must install the Claude
    GitHub App for their account (https://github.com/apps/claude/installations/select_target) or
    reconnect GitHub in claude.ai connector settings.
-2. **Handover integration (the most important goal).** Add a new Kotlin file in `feature/chat/`
+2. **Handover integration (the most important goal).** PARTLY DONE in session 3 (memory model,
+   JSON, renderer and optional hook exist on branch `feature/freeassist-memory`, untested by CI).
+   Remaining: a store that saves/loads `FreeAssistMemory` per project/session in app-private
+   storage, and passing it as `memory =` at the call sites in section 5b. Original plan: add a new Kotlin file in `feature/chat/`
    (e.g. `FreeAssistMemory.kt`): per-project memory (summary, current task, next steps, decisions,
    tasks) stored as JSON in app-private storage using `org.json` (no new dependency), plus a port of
    `HandoverBuilder` (priority order, budget per target window, "Left out" list). Hook it into
