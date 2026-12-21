@@ -20,6 +20,7 @@ import com.yugahashimoto.andcode.core.UrlLauncher
 import com.yugahashimoto.andcode.data.settings.AppPreferences
 import com.yugahashimoto.andcode.data.settings.AppPreferencesRepository
 import com.yugahashimoto.andcode.feature.assistant.TtsPreview
+import com.yugahashimoto.andcode.feature.chat.FreeAssistMemoryStore
 import com.yugahashimoto.andcode.feature.settings.AgentInstructionsScreen
 import com.yugahashimoto.andcode.feature.settings.AgentSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.AntigravityAgentSettingsScreen
@@ -31,7 +32,6 @@ import com.yugahashimoto.andcode.feature.settings.GitHubSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.ModelVisibilityScreen
 import com.yugahashimoto.andcode.feature.settings.OpenCodeAgentSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.OpenCodeAgentSettingsViewModel
-import com.yugahashimoto.andcode.feature.chat.FreeAssistMemoryStore
 import com.yugahashimoto.andcode.feature.settings.ProjectActionsSettingsScreen
 import com.yugahashimoto.andcode.feature.settings.ProjectMemoryScreen
 import com.yugahashimoto.andcode.feature.settings.ProviderSettingsScreen

@@ -1067,6 +1067,7 @@ class ChatViewModel(
             ?.takeIf { it.isNotBlank() }
             ?.let { memoryStore?.load(it) }
             ?.takeIf { !it.isEmpty() }
+
     private var lastOpenedReadOnly: Boolean = false
 
     /** Message id to role, learned from `message.updated`, so user echoes can be skipped. */
