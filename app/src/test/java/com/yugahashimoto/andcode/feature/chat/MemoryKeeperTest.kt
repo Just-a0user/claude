@@ -82,6 +82,25 @@ class MemoryKeeperTest {
     }
 
     @Test
+    fun `a rate limit does not hold back another account`() {
+        val calls = mutableListOf<String>()
+        var key = "a"
+        val keeper =
+            MemoryKeeper(
+                FreeAssistMemoryStore(folder.newFolder()),
+                { MemoryModelConfig("https://example.invalid/v1", "m", key) },
+                fakeClient(429, "", calls),
+                now = { 0L },
+            )
+        keeper.update("/p", messages)
+        key = "b"
+        keeper.update("/p", messages)
+        key = "a"
+        keeper.update("/p", messages)
+        assertEquals(2, calls.size)
+    }
+
+    @Test
     fun `the status says how the last call ended`() {
         val store = FreeAssistMemoryStore(folder.newFolder())
         MemoryKeeper(store, config, fakeClient(401, ""), now = { 5L }).update("/p", messages)

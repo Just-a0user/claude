@@ -139,7 +139,7 @@ private fun AiModelSettings(
     var apiModel by remember { mutableStateOf(settings.memoryModel) }
     var apiKey by remember { mutableStateOf(settings.memoryApiKey) }
     var status by remember { mutableStateOf(store.loadStatus()) }
-    var isOn by remember { mutableStateOf(settings.hasMemoryModel()) }
+    var isOn by remember { mutableStateOf(settings.memoryModelConfig().isUsable) }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
@@ -181,13 +181,17 @@ private fun AiModelSettings(
         )
         Button(
             onClick = {
+                val previous = settings.memoryModelConfig()
                 settings.memoryApiUrl = apiUrl.trim()
                 settings.memoryModel = apiModel.trim()
                 settings.memoryApiKey = apiKey.trim()
-                // The last result belongs to the old settings.
-                store.clearStatus()
-                status = null
-                isOn = settings.hasMemoryModel()
+                val saved = settings.memoryModelConfig()
+                // The last result belongs to the old settings, but a rate limit stays with its account.
+                if (status?.result != MemoryCallResult.RATE_LIMITED || saved.account != previous.account) {
+                    store.clearStatus()
+                    status = null
+                }
+                isOn = saved.isUsable
                 onSaved()
             },
             modifier = Modifier.fillMaxWidth(),
@@ -197,7 +201,7 @@ private fun AiModelSettings(
     }
 }
 
-private fun SecureSettingsRepository.hasMemoryModel(): Boolean = MemoryModelConfig(memoryApiUrl, memoryModel, memoryApiKey).isUsable
+private fun SecureSettingsRepository.memoryModelConfig() = MemoryModelConfig(memoryApiUrl, memoryModel, memoryApiKey)
 
 @Composable
 private fun statusText(
