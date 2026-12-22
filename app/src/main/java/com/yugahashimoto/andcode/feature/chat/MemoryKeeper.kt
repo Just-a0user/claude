@@ -74,8 +74,11 @@ class MemoryKeeper(
             // Reload so a manual edit made while the model was answering is not overwritten.
             val current = store.load(directory)
             val updated = applyMemoryUpdate(current, reply)
-            val saved = updated != current && store.save(directory, updated)
-            if (saved) synchronized(this) { seen[directory] = batch.last().id }
+            val changed = updated != current
+            val saved = changed && store.save(directory, updated)
+            // An answer that changes nothing still covers these messages; do not send them again.
+            val covered = saved || (!changed && reply.contains('{') && reply.contains('}'))
+            if (covered) synchronized(this) { seen[directory] = batch.last().id }
             saved
         } finally {
             synchronized(this) { busy.remove(directory) }

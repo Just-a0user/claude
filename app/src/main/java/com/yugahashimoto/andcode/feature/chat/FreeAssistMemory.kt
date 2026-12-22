@@ -138,6 +138,9 @@ internal fun renderMemoryBlock(
     }
 }
 
+private const val MAX_FILE_NAME = 100
+private const val KEPT_NAME_TAIL = 80
+
 /**
  * Stores one [FreeAssistMemory] per key as `<key>.json` inside [dir] (app-private storage in the
  * app). Keys are reduced to a safe file name. Writes go through a temp file so a crash cannot leave
@@ -194,7 +197,14 @@ class FreeAssistMemoryStore(
         }
 
     private fun fileFor(key: String): java.io.File {
-        val safe = key.replace(Regex("[^A-Za-z0-9._-]"), "_").take(100).ifEmpty { "default" }
+        val cleaned = key.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "default" }
+        // Long paths often differ only at the end, so cutting them off would mix up projects.
+        val safe =
+            if (cleaned.length <= MAX_FILE_NAME) {
+                cleaned
+            } else {
+                cleaned.takeLast(KEPT_NAME_TAIL) + "-" + Integer.toHexString(key.hashCode())
+            }
         return java.io.File(dir, "$safe.json")
     }
 }
