@@ -28,6 +28,7 @@ import com.yugahashimoto.andcode.R
 import com.yugahashimoto.andcode.data.connection.SecureSettingsRepository
 import com.yugahashimoto.andcode.feature.chat.FreeAssistMemory
 import com.yugahashimoto.andcode.feature.chat.FreeAssistMemoryStore
+import com.yugahashimoto.andcode.feature.chat.MemoryModelConfig
 import kotlinx.coroutines.launch
 
 /** Splits a multi-line text field into trimmed, non-blank entries. */
@@ -109,11 +110,18 @@ private fun AiModelSettings(
     var apiUrl by remember { mutableStateOf(settings.memoryApiUrl) }
     var apiModel by remember { mutableStateOf(settings.memoryModel) }
     var apiKey by remember { mutableStateOf(settings.memoryApiKey) }
+    var writerOn by remember {
+        mutableStateOf(MemoryModelConfig(settings.memoryApiUrl, settings.memoryModel, settings.memoryApiKey).isUsable)
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
             text = stringResource(R.string.freeassist_model_warning),
             style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            text = if (writerOn) "Memory writer: on" else "Memory writer: off (needs address, model and key)",
+            style = MaterialTheme.typography.titleSmall,
         )
         ProviderPresets { preset ->
             // A key belongs to one provider: never carry it over to another address.
@@ -149,6 +157,7 @@ private fun AiModelSettings(
                 settings.memoryApiUrl = apiUrl.trim()
                 settings.memoryModel = apiModel.trim()
                 settings.memoryApiKey = apiKey.trim()
+                writerOn = MemoryModelConfig(apiUrl.trim(), apiModel.trim(), apiKey.trim()).isUsable
                 onSaved()
             },
             modifier = Modifier.fillMaxWidth(),
@@ -178,7 +187,10 @@ private fun MemoryEditor(
     onResult: (Boolean) -> Unit,
 ) {
     var projectPath by remember { mutableStateOf(store.lastProject()) }
-    var form by remember { mutableStateOf<MemoryFormState?>(null) }
+    // The last project's notes are shown straight away, without pressing Load.
+    var form by remember {
+        mutableStateOf(projectPath.takeIf { it.isNotBlank() }?.let { MemoryFormState(store.load(it.trim())) })
+    }
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         OutlinedTextField(
