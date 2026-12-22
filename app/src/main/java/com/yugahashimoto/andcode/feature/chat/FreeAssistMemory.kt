@@ -248,8 +248,8 @@ internal fun buildMemoryUpdatePrompt(
 
 /**
  * Applies a model's [reply] to [old]. Tolerates code fences and text around the JSON. Blank strings
- * and missing lists change nothing; an explicitly empty task or next-step list clears it. An
- * unusable reply returns [old] unchanged.
+ * and missing or unreadable lists change nothing; an explicitly empty task or next-step list clears
+ * it. An unusable reply returns [old] unchanged.
  */
 internal fun applyMemoryUpdate(
     old: FreeAssistMemory,
@@ -266,11 +266,13 @@ internal fun applyMemoryUpdate(
         }
     val parsed = FreeAssistMemory.fromJson(obj.toString())
     val newDecisions = FreeAssistMemory.fromJson("""{"decisions":${obj.optJSONArray("decisions_add") ?: "[]"}}""").decisions
+    val clearSteps = obj.optJSONArray("nextSteps")?.length() == 0
+    val clearTasks = obj.optJSONArray("tasks")?.length() == 0
     return old.copy(
         summary = parsed.summary.ifBlank { old.summary },
         currentTask = parsed.currentTask.ifBlank { old.currentTask },
-        nextSteps = if (obj.optJSONArray("nextSteps") != null) parsed.nextSteps else old.nextSteps,
+        nextSteps = if (clearSteps) emptyList() else parsed.nextSteps.ifEmpty { old.nextSteps },
         decisions = (old.decisions + newDecisions).distinct(),
-        tasks = if (obj.optJSONArray("tasks") != null) parsed.tasks else old.tasks,
+        tasks = if (clearTasks) emptyList() else parsed.tasks.ifEmpty { old.tasks },
     )
 }

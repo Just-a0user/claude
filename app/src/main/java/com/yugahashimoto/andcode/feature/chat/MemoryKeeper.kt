@@ -25,6 +25,19 @@ private const val MIN_NEW_MESSAGES = 4
 private const val MAX_BATCH = 30
 private const val DEFAULT_COOLDOWN_MS = 60_000L
 
+/** True when [reply] holds a readable JSON object, with or without text around it. */
+private fun holdsJsonObject(reply: String): Boolean {
+    val start = reply.indexOf('{')
+    val end = reply.lastIndexOf('}')
+    if (start < 0 || end <= start) return false
+    return try {
+        JSONObject(reply.substring(start, end + 1))
+        true
+    } catch (_: org.json.JSONException) {
+        false
+    }
+}
+
 /**
  * After a turn ends, asks the memory model (OpenAI-compatible chat completions) to update the
  * project memory. Failures never change the memory, and a rate-limited provider is left alone
@@ -76,8 +89,8 @@ class MemoryKeeper(
             val updated = applyMemoryUpdate(current, reply)
             val changed = updated != current
             val saved = changed && store.save(directory, updated)
-            // An answer that changes nothing still covers these messages; do not send them again.
-            val covered = saved || (!changed && reply.contains('{') && reply.contains('}'))
+            // A readable answer that changes nothing still covers these messages.
+            val covered = saved || (!changed && holdsJsonObject(reply))
             if (covered) synchronized(this) { seen[directory] = batch.last().id }
             saved
         } finally {
