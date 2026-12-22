@@ -1,42 +1,39 @@
 # Session Handoff — Free Multi-AI Android Coding Assistant
 
-Updated: 2026-12-21 22:40 (Europe/Berlin), end of session 3. **This section is the current state
-and wins over anything older below.**
+Updated: 2026-12-22 (Europe/Berlin). **This section is the current state and wins over anything
+older below.**
 
 ## CURRENT STATE (read first)
 
-- Work branch: `feature/freeassist-memory-v2` (pull request into `main` is open). **Not merged; do
-  not merge until Android CI is green.** `feature/freeassist-memory` and `docs/session-handoff-3`
-  are obsolete.
-- `main` has the libtalloc 2.6.0 fix (PR #1, `816b370`); its PR CI passed.
-- Built (in Kotlin, inside AndCode): `FreeAssistMemory` + store, memory block with a "verify this"
-  notice in the handoff, `MemoryKeeper` (separate AI writes memory after turns; off until a key is
-  set), Settings > "Project memory" screen.
-- CI on `66f525e`: Android CI **was still running** when this was written. i18n passed.
-  Earlier commit `4d574db` failed only spotless (fixed in `66f525e`); its compile and test jobs were
-  cancelled, so **Kotlin compile and unit tests have never completed**.
-- Commit Lint is red because of two `merge:` commit subjects. Harmless; "Squash and merge" removes it.
-- Never tested on a device or against a real model provider.
+- Everything is on `main` (`08edad2`). PRs #1 (libtalloc), #2 (project memory) and #3 (provider
+  presets) are merged. **Android CI on `main` passed** (run 50914842237). Old work branches are
+  obsolete.
+- Built (Kotlin, inside AndCode): `FreeAssistMemory` + store; memory block with a "verify this"
+  notice in the handoff; `MemoryKeeper` (a separate AI writes memory after turns; off until a key is
+  set); Settings > "Project memory" screen with presets for Groq, OpenRouter, Google Gemini,
+  Cerebras and Mistral (`MemoryProviderPreset.kt`).
+- **Not verified:** nothing has been tried on a device or against a real model provider.
+- Known untidy: `freeassist-core/README.md` still says "not compiled or run yet" and "no caller
+  passes memory yet" (both outdated); `.github/workflows/freeassist-apk(1).yml` has a broken name
+  (its `paths:` filter expects `freeassist-apk.yml`).
 
 ### Next steps
-1. Read the Android CI run of the latest commit; fix compile, test, spotless and lint errors.
-2. When green: user squash-merges, installs the APK from CI, adds a free key + model name under
-   Settings > Project memory, chats 2+ turns, switches agent, checks the handoff.
-3. Then: provider status in the UI, project picker on the memory screen, task editing.
+1. User installs the debug APK built by CI, picks a preset, adds a free key and model name, chats
+   2+ turns, switches agent, and checks the handoff and the memory screen. Fix what breaks.
+2. Fix the two untidy items above.
+3. Provider status in the UI (Ready / Cooling down until HH:MM / Invalid key / Paid), a project
+   picker on the memory screen, task editing.
 
 ### How to work with this user
 - Writes short, informal messages, on a phone. Keep replies short and plain.
-- Dislikes long waits and frequent progress notes: do not `sleep` for minutes; check CI once and report.
-- Give them exact links/buttons for anything they must do on GitHub.
+- Dislikes long waits and frequent progress notes.
+- Give exact links/buttons for anything they must do on GitHub.
 
-### Tooling notes
-- `git push` to branches works; `gh` is invalid (user opens/merges PRs).
-- CI is readable without auth: `curl https://api.github.com/repos/Just-a0user/limit-bypass-for-claude/actions/runs?branch=...`,
-  then `.../runs/<id>/jobs` and `.../jobs/<id>/logs` (curl -L). CI logs call the repo
-  `Just-a0user/claude` (probably renamed; the old URL still works).
-- Most hosts (e.g. Termux) are blocked in the sandbox. A safety check refused pushing a new CI
-  workflow used to look up checksums; do not add it without the user asking for it by name.
-- Commit subjects must be Conventional Commits (`feat:`, `fix:`, `docs:`, `style:` ...).
+### Rules that bite
+- Follow `AGENTS.md` (worktree script, pre-PR review, PR into `main`, never merge yourself).
+- Commit subjects must be Conventional Commits (`feat:`, `fix:`, `docs:`, `style:` ...), including
+  merge commits.
+- Section 6 below still applies (no account rotation or limit evasion; free by default).
 
 ## 0. Paste this into a new session
 
