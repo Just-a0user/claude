@@ -10,6 +10,11 @@ below.**
 - Session 4 branch `claude/gifted-planck-sfjffk` (PR into `main`, not merged): memory model status
   line, recent-project buttons, task editing on the Project memory screen. ktlint and detekt passed
   locally; compile, tests and Android lint are only checked by CI. Read the PR's checks.
+- Same PR also has automatic agent switching at a usage limit (`AutoSwitch.kt`, wired in
+  `AndCodeApp.kt`; switch on the Project memory screen, off by default). It puts the last message
+  back in the composer; the user taps Send. The limit wording of each agent is guessed.
+- The user has a Claude Pro plan (sign in through Claude Code; no API key). They asked for Claude
+  free-account login and account rotation; both were declined.
 - Never tested on a device or against a real model provider.
 
 ### Next steps

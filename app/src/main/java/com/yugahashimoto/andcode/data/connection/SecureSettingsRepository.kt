@@ -626,6 +626,11 @@ class SecureSettingsRepository(context: Context) :
         get() = preferences.getStringSet(KEY_COLLAPSED_SIDEBAR_SECTIONS, emptySet()).orEmpty()
         set(value) = preferences.edit().putStringSet(KEY_COLLAPSED_SIDEBAR_SECTIONS, value).apply()
 
+    /** Off by default: it sends the chat on to another service without asking. */
+    var autoSwitchOnLimit: Boolean
+        get() = preferences.getBoolean("freeassist_auto_switch_on_limit", false)
+        set(value) = preferences.edit().putBoolean("freeassist_auto_switch_on_limit", value).apply()
+
     /** Off by default: archiving chats on the user's behalf is opt-in, never a surprise. */
     var autoArchiveStaleEnabled: Boolean
         get() = preferences.getBoolean(KEY_AUTO_ARCHIVE_STALE_ENABLED, false)
