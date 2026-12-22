@@ -18,4 +18,16 @@
     <string name="freeassist_model_name" translatable="false">Model name</string>
     <string name="freeassist_model_key" translatable="false">API key</string>
     <string name="freeassist_model_save" translatable="false">Save AI settings</string>
+    <string name="freeassist_memory_recent" translatable="false">Recent projects</string>
+    <string name="freeassist_memory_tasks" translatable="false">Tasks (one per line: [ ] to do, [~] in progress, [x] done)</string>
+    <string name="freeassist_status_off" translatable="false">Status: off (no model name or key saved, or the address is not https)</string>
+    <string name="freeassist_status_waiting" translatable="false">Status: on, no call yet</string>
+    <string name="freeassist_status_updated" translatable="false">Status: memory updated (%1$s)</string>
+    <string name="freeassist_status_unchanged" translatable="false">Status: the model answered, but nothing changed (%1$s)</string>
+    <string name="freeassist_status_rate_limited" translatable="false">Status: rate limited, waiting until %1$s</string>
+    <string name="freeassist_status_http_error" translatable="false">Status: the provider returned error %1$d (%2$s)</string>
+    <string name="freeassist_status_network_error" translatable="false">Status: could not reach the provider (%1$s)</string>
+    <string name="freeassist_status_bad_answer" translatable="false">Status: the answer could not be read (%1$s)</string>
+    <string name="freeassist_status_bad_settings" translatable="false">Status: the address or key is not valid (%1$s)</string>
+    <string name="freeassist_status_save_failed" translatable="false">Status: the memory could not be saved (%1$s)</string>
 </resources>

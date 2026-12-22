@@ -74,7 +74,15 @@ class MemoryKeeper(
             // Reload so a manual edit made while the model was answering is not overwritten.
             val current = store.load(directory)
             val updated = applyMemoryUpdate(current, reply)
-            val saved = updated != current && store.save(directory, updated)
+            val changed = updated != current
+            val saved = changed && store.save(directory, updated)
+            report(
+                when {
+                    saved -> MemoryCallResult.UPDATED
+                    changed -> MemoryCallResult.SAVE_FAILED
+                    else -> MemoryCallResult.UNCHANGED
+                },
+            )
             if (saved) synchronized(this) { seen[directory] = batch.last().id }
             saved
         } finally {
@@ -103,6 +111,9 @@ class MemoryKeeper(
                 if (response.code == 429) {
                     val seconds = response.header("Retry-After")?.toLongOrNull()
                     blockedUntil = now() + (seconds?.times(1000) ?: DEFAULT_COOLDOWN_MS)
+                    report(MemoryCallResult.RATE_LIMITED, retryAt = blockedUntil)
+                } else if (!response.isSuccessful) {
+                    report(MemoryCallResult.HTTP_ERROR, httpCode = response.code)
                 }
                 if (!response.isSuccessful) return null
                 JSONObject(response.body?.string().orEmpty())
@@ -112,11 +123,20 @@ class MemoryKeeper(
                     .getString("content")
             }
         } catch (_: java.io.IOException) {
+            report(MemoryCallResult.NETWORK_ERROR)
             null
         } catch (_: org.json.JSONException) {
+            report(MemoryCallResult.BAD_ANSWER)
             null
         } catch (_: IllegalArgumentException) {
+            report(MemoryCallResult.BAD_SETTINGS)
             null
         }
     }
+
+    private fun report(
+        result: MemoryCallResult,
+        httpCode: Int = 0,
+        retryAt: Long = 0L,
+    ) = store.saveStatus(MemoryModelStatus(result, now(), httpCode, retryAt))
 }

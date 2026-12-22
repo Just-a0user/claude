@@ -1,28 +1,24 @@
 # Session Handoff — Free Multi-AI Android Coding Assistant
 
-Updated: 2026-12-21 22:40 (Europe/Berlin), end of session 3. **This section is the current state
-and wins over anything older below.**
+Updated: 2026-12-22, session 4. **This section is the current state and wins over anything older
+below.**
 
 ## CURRENT STATE (read first)
 
-- Work branch: `feature/freeassist-memory-v2` (pull request into `main` is open). **Not merged; do
-  not merge until Android CI is green.** `feature/freeassist-memory` and `docs/session-handoff-3`
-  are obsolete.
-- `main` has the libtalloc 2.6.0 fix (PR #1, `816b370`); its PR CI passed.
-- Built (in Kotlin, inside AndCode): `FreeAssistMemory` + store, memory block with a "verify this"
-  notice in the handoff, `MemoryKeeper` (separate AI writes memory after turns; off until a key is
-  set), Settings > "Project memory" screen.
-- CI on `66f525e`: Android CI **was still running** when this was written. i18n passed.
-  Earlier commit `4d574db` failed only spotless (fixed in `66f525e`); its compile and test jobs were
-  cancelled, so **Kotlin compile and unit tests have never completed**.
-- Commit Lint is red because of two `merge:` commit subjects. Harmless; "Squash and merge" removes it.
+- `main` (`08edad2`) has project memory (PR #2) and provider presets (PR #3). Android CI on it is
+  green: https://github.com/Just-a0user/claude/actions/runs/50914842237 (artifact `and-code-debug`).
+- Session 4 branch `claude/gifted-planck-sfjffk` (PR into `main`, not merged): memory model status
+  line, recent-project buttons, task editing on the Project memory screen. ktlint and detekt passed
+  locally; compile, tests and Android lint are only checked by CI. Read the PR's checks.
 - Never tested on a device or against a real model provider.
 
 ### Next steps
-1. Read the Android CI run of the latest commit; fix compile, test, spotless and lint errors.
-2. When green: user squash-merges, installs the APK from CI, adds a free key + model name under
-   Settings > Project memory, chats 2+ turns, switches agent, checks the handoff.
-3. Then: provider status in the UI, project picker on the memory screen, task editing.
+1. Check the session 4 PR's CI; the user merges it.
+2. User tests on the phone: install the debug APK, Settings > Project memory, pick a provider, add a
+   free key + model name, chat 2+ turns, check the status line and the memory, switch agent, check
+   the handoff. CI debug builds are signed with a throwaway key, so an update usually needs an
+   uninstall first (this deletes the app's data).
+3. Fix what the test finds.
 
 ### How to work with this user
 - Writes short, informal messages, on a phone. Keep replies short and plain.
@@ -30,12 +26,13 @@ and wins over anything older below.**
 - Give them exact links/buttons for anything they must do on GitHub.
 
 ### Tooling notes
-- `git push` to branches works; `gh` is invalid (user opens/merges PRs).
-- CI is readable without auth: `curl https://api.github.com/repos/Just-a0user/limit-bypass-for-claude/actions/runs?branch=...`,
-  then `.../runs/<id>/jobs` and `.../jobs/<id>/logs` (curl -L). CI logs call the repo
-  `Just-a0user/claude` (probably renamed; the old URL still works).
-- Most hosts (e.g. Termux) are blocked in the sandbox. A safety check refused pushing a new CI
-  workflow used to look up checksums; do not add it without the user asking for it by name.
+- `gh api` (REST) works in cloud sessions for runs and pull requests; the repo is
+  `Just-a0user/claude`. GraphQL and `gh pr` are refused.
+- Gradle cannot configure the project in the sandbox (`dl.google.com` is blocked). Format and check
+  Kotlin with the `ktlint-cli` 1.2.1 and `detekt-cli` 1.23.6 `-all` jars from Maven Central (pass
+  detekt `--build-upon-default-config`, `config/detekt/detekt.yml` and the baseline).
+- A safety check once refused pushing a new CI workflow used to look up checksums; do not add it
+  without the user asking for it by name.
 - Commit subjects must be Conventional Commits (`feat:`, `fix:`, `docs:`, `style:` ...).
 
 ## 0. Paste this into a new session
