@@ -551,7 +551,6 @@ fun AndCodeApp(
         }
     }
     AutoSwitchEffect(
-        error = chatState.error,
         chatViewModel = chatViewModel,
         current = selectedRuntime,
         targets = runtimeTargets,

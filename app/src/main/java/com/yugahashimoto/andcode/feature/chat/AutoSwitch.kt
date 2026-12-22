@@ -3,12 +3,17 @@ package com.yugahashimoto.andcode.feature.chat
 import android.widget.Toast
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
 import com.yugahashimoto.andcode.R
 import com.yugahashimoto.andcode.runtime.LocalAgent
 import com.yugahashimoto.andcode.runtime.RuntimeState
 import com.yugahashimoto.andcode.runtime.RuntimeTarget
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 
 /** Best first. OpenCode comes last because it is the one that can run on a free model. */
 internal val AUTO_SWITCH_ORDER =
@@ -60,7 +65,6 @@ internal class AutoSwitch(
  */
 @Composable
 internal fun AutoSwitchEffect(
-    error: String?,
     chatViewModel: ChatViewModel,
     current: RuntimeTarget?,
     targets: List<RuntimeTarget>,
@@ -70,16 +74,26 @@ internal fun AutoSwitchEffect(
 ) {
     val context = LocalContext.current
     val autoSwitch = remember { AutoSwitch() }
-    LaunchedEffect(current?.id, error) {
-        // Read the view model directly: a carried-over chat has already cleared the old error there.
-        val chat = chatViewModel.uiState.value
+    val latestTargets by rememberUpdatedState(targets)
+    val latestIsSwitching by rememberUpdatedState(isSwitching)
+    val latestOnSwitch by rememberUpdatedState(onSwitch)
+    LaunchedEffect(chatViewModel, current?.id) {
         val agent = current?.agent ?: return@LaunchedEffect
-        val hitLimit = chat.messages.isNotEmpty() && isUsageLimit(chat.error)
-        if (isSwitching || !hitLimit || !isEnabled()) return@LaunchedEffect
-        val ready = targets.filter { it.state.value is RuntimeState.Connected }
-        val next = autoSwitch.nextAfterLimit(agent, ready.mapNotNull { it.agent }.toSet()) ?: return@LaunchedEffect
-        onSwitch(ready.first { it.agent == next }.id, chat.messages.lastOrNull { it.isUser }?.text)
-        val notice = context.getString(R.string.freeassist_auto_switched, context.getString(next.displayNameRes))
-        Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
+        chatViewModel.uiState
+            .map { it.error }
+            .distinctUntilChanged()
+            // Only an error that arrives now counts. Each agent keeps its view model, so an old
+            // limit error is still there when the user picks that agent again.
+            .drop(1)
+            .collect { error ->
+                val chat = chatViewModel.uiState.value
+                val hitLimit = chat.messages.isNotEmpty() && isUsageLimit(error)
+                if (latestIsSwitching || !hitLimit || !isEnabled()) return@collect
+                val ready = latestTargets.filter { it.state.value is RuntimeState.Connected }
+                val next = autoSwitch.nextAfterLimit(agent, ready.mapNotNull { it.agent }.toSet()) ?: return@collect
+                latestOnSwitch(ready.first { it.agent == next }.id, chat.messages.lastOrNull { it.isUser }?.text)
+                val notice = context.getString(R.string.freeassist_auto_switched, context.getString(next.displayNameRes))
+                Toast.makeText(context, notice, Toast.LENGTH_LONG).show()
+            }
     }
 }
