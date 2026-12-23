@@ -30,6 +30,6 @@
     <string name="freeassist_status_bad_answer" translatable="false">Status: the answer could not be read (%1$s)</string>
     <string name="freeassist_status_bad_settings" translatable="false">Status: the address or key is not valid (%1$s)</string>
     <string name="freeassist_status_save_failed" translatable="false">Status: the memory could not be saved (%1$s)</string>
-    <string name="freeassist_auto_switch" translatable="false">Switch agent automatically at a usage limit (Claude Code, then Codex, Antigravity, OpenCode). The chat and notes are sent to the next service.</string>
+    <string name="freeassist_auto_switch" translatable="false">Switch automatically at a usage limit. OpenCode moves to another free provider in the same chat (Gemini, OpenRouter, Cerebras, Groq, Mistral, OpenCode). If none is left, the next agent is used (Claude Code, Codex, Antigravity, OpenCode), which may be paid. The chat is sent to the next service.</string>
     <string name="freeassist_auto_switched" translatable="false">Limit reached. Switched to %1$s. Tap Send to continue.</string>
 </resources>

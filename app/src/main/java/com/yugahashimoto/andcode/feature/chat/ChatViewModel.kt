@@ -2471,6 +2471,11 @@ class ChatViewModel(
         }
     }
 
+    /** Puts [text] into the composer for the user to send. */
+    fun offerDraft(text: String) {
+        _uiState.update { it.copy(editDraft = text) }
+    }
+
     /** Clears [ChatUiState.editDraft] once the composer has copied it into its own input state. */
     fun consumeEditDraft() {
         _uiState.update { it.copy(editDraft = null) }

@@ -123,6 +123,7 @@ import com.yugahashimoto.andcode.feature.chat.SessionToolsActions
 import com.yugahashimoto.andcode.feature.chat.SessionToolsUiState
 import com.yugahashimoto.andcode.feature.chat.SubagentInfo
 import com.yugahashimoto.andcode.feature.chat.agentBrowserPreviewTarget
+import com.yugahashimoto.andcode.feature.chat.freeModels
 import com.yugahashimoto.andcode.feature.chat.loopbackPreviewTargets
 import com.yugahashimoto.andcode.feature.chat.runningSessionPreviewTargets
 import com.yugahashimoto.andcode.feature.chat.runtimeModelCatalogue
@@ -550,14 +551,6 @@ fun AndCodeApp(
             app.selectRuntime(id)
         }
     }
-    AutoSwitchEffect(
-        chatViewModel = chatViewModel,
-        current = selectedRuntime,
-        targets = runtimeTargets,
-        isSwitching = pendingContinuation != null,
-        isEnabled = { app.settings.autoSwitchOnLimit },
-        onSwitch = switchRuntime,
-    )
 
     // Not keyed on the runtime: actions exist only for the local one, and a run in progress must not
     // lose its output sheet because the user glanced at another runtime.
@@ -1047,6 +1040,28 @@ fun AndCodeApp(
             fromPreferences = fromPreferences,
         )
     }
+
+    AutoSwitchEffect(
+        chatViewModel = chatViewModel,
+        current = selectedRuntime,
+        targets = runtimeTargets,
+        isSwitching = pendingContinuation != null,
+        isEnabled = { app.settings.autoSwitchOnLimit },
+        onSwitch = switchRuntime,
+        freeModels =
+            runtimeCatalogState.runtime
+                ?.id
+                ?.takeIf { it == selectedRuntime?.id }
+                ?.let { freeModels(settingsViewModel.chatProviders(it, runtimeCatalogState.providers)) }
+                .orEmpty(),
+        onSwitchModel = { model, draft ->
+            // A turn still waiting to retry on the limited provider has to end first.
+            if (chatViewModel.uiState.value.isRunning) chatViewModel.abort()
+            configureChatModel(model.providerId, model.modelId, fromPreferences = false)
+            settingsViewModel.selectModel(model.providerId, model.modelId)
+            draft?.let(chatViewModel::offerDraft)
+        },
+    )
 
     LaunchedEffect(
         chatViewModel,

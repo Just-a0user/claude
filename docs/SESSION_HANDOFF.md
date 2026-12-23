@@ -13,6 +13,10 @@ below.**
 - Same PR also has automatic agent switching at a usage limit (`AutoSwitch.kt`, wired in
   `AndCodeApp.kt`; switch on the Project memory screen, off by default). It puts the last message
   back in the composer; the user taps Send. The limit wording of each agent is guessed.
+- The user's goal in their words (2026-12-23): chat and code with free AI, any provider, and at a
+  limit move to the next best model with all context. `FreeModels.kt` does this inside OpenCode
+  (same chat, other free provider). Provider order is a fixed guess.
+- CI never started for PR #4 (checked 2026-12-23). The user can close and reopen the PR.
 - The user has a Claude Pro plan (sign in through Claude Code; no API key). They asked for Claude
   free-account login and account rotation; both were declined.
 - Never tested on a device or against a real model provider.
