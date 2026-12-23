@@ -75,6 +75,40 @@ class MemoryKeeperTest {
         time = 121_000L
         assertFalse(keeper.update("/p", messages))
         assertEquals(2, calls.size)
+        assertEquals(
+            MemoryModelStatus(MemoryCallResult.RATE_LIMITED, at = 121_000L, retryAt = 241_000L),
+            store.loadStatus(),
+        )
+    }
+
+    @Test
+    fun `a rate limit does not hold back another account`() {
+        val calls = mutableListOf<String>()
+        var key = "a"
+        val keeper =
+            MemoryKeeper(
+                FreeAssistMemoryStore(folder.newFolder()),
+                { MemoryModelConfig("https://example.invalid/v1", "m", key) },
+                fakeClient(429, "", calls),
+                now = { 0L },
+            )
+        keeper.update("/p", messages)
+        key = "b"
+        keeper.update("/p", messages)
+        key = "a"
+        keeper.update("/p", messages)
+        assertEquals(2, calls.size)
+    }
+
+    @Test
+    fun `the status says how the last call ended`() {
+        val store = FreeAssistMemoryStore(folder.newFolder())
+        MemoryKeeper(store, config, fakeClient(401, ""), now = { 5L }).update("/p", messages)
+        assertEquals(MemoryModelStatus(MemoryCallResult.HTTP_ERROR, at = 5L, httpCode = 401), store.loadStatus())
+        MemoryKeeper(store, config, fakeClient(200, "not json"), now = { 6L }).update("/p", messages)
+        assertEquals(MemoryModelStatus(MemoryCallResult.BAD_ANSWER, at = 6L), store.loadStatus())
+        store.clearStatus()
+        assertEquals(null, store.loadStatus())
     }
 
     @Test
@@ -82,6 +116,9 @@ class MemoryKeeperTest {
         val store = FreeAssistMemoryStore(folder.newFolder())
         assertEquals("", store.lastProject())
         store.rememberProject("/work/app")
+        store.rememberProject("/work/web")
+        store.rememberProject("/work/app")
         assertEquals("/work/app", store.lastProject())
+        assertEquals(listOf("/work/app", "/work/web"), store.recentProjects())
     }
 }

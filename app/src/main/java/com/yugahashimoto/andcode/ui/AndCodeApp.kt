@@ -112,6 +112,7 @@ import com.yugahashimoto.andcode.feature.browser.PreviewTarget
 import com.yugahashimoto.andcode.feature.browser.PreviewUiState
 import com.yugahashimoto.andcode.feature.browser.activeWorkspaceHostDirectory
 import com.yugahashimoto.andcode.feature.browser.browserStatusFile
+import com.yugahashimoto.andcode.feature.chat.AutoSwitchEffect
 import com.yugahashimoto.andcode.feature.chat.ChatContinuation
 import com.yugahashimoto.andcode.feature.chat.ChatHomeScreen
 import com.yugahashimoto.andcode.feature.chat.ChatViewModel
@@ -122,6 +123,7 @@ import com.yugahashimoto.andcode.feature.chat.SessionToolsActions
 import com.yugahashimoto.andcode.feature.chat.SessionToolsUiState
 import com.yugahashimoto.andcode.feature.chat.SubagentInfo
 import com.yugahashimoto.andcode.feature.chat.agentBrowserPreviewTarget
+import com.yugahashimoto.andcode.feature.chat.freeModels
 import com.yugahashimoto.andcode.feature.chat.loopbackPreviewTargets
 import com.yugahashimoto.andcode.feature.chat.runningSessionPreviewTargets
 import com.yugahashimoto.andcode.feature.chat.runtimeModelCatalogue
@@ -513,6 +515,41 @@ fun AndCodeApp(
         if (pending.targetRuntimeId != selectedRuntime?.id) return@LaunchedEffect
         chatViewModel.continueFrom(pending.continuation)
         pendingContinuation = null
+    }
+
+    // Shared by the agent picker and the automatic switch after a usage limit.
+    val switchRuntime: (String, String?) -> Unit = { id, draft ->
+        if (id != selectedRuntime?.id) {
+            pendingContinuation =
+                if (chatState.messages.isEmpty()) {
+                    null
+                } else {
+                    if (chatState.isRunning) chatViewModel.abort()
+                    val sourceLabel =
+                        selectedRuntime?.agent?.let { context.getString(it.displayNameRes) }
+                            ?: selectedRuntime?.displayName.orEmpty()
+                    val target = runtimeTargets.firstOrNull { it.id == id }
+                    // Local agents share the Android workspace paths, so carrying the folder keeps
+                    // the same project. A remote runtime may use different paths, so it falls back
+                    // to its own workspace catalogue.
+                    val bothLocal = selectedRuntime?.kind == BackendKind.LOCAL && target?.kind == BackendKind.LOCAL
+                    val directory = (chatState.sessionDirectory ?: chatState.selectedWorkspacePath).takeIf { bothLocal }
+                    PendingContinuation(
+                        targetRuntimeId = id,
+                        continuation =
+                            ChatContinuation(
+                                messages = chatState.messages,
+                                sourceLabel = sourceLabel,
+                                title = chatState.sessionTitle,
+                                directory = directory,
+                                draft = draft,
+                            ),
+                    )
+                }
+            app.selectRuntime(id)
+        } else if (id == LOCAL_RUNTIME_ID) {
+            app.selectRuntime(id)
+        }
     }
 
     // Not keyed on the runtime: actions exist only for the local one, and a run in progress must not
@@ -1003,6 +1040,28 @@ fun AndCodeApp(
             fromPreferences = fromPreferences,
         )
     }
+
+    AutoSwitchEffect(
+        chatViewModel = chatViewModel,
+        current = selectedRuntime,
+        targets = runtimeTargets,
+        isSwitching = pendingContinuation != null,
+        isEnabled = { app.settings.autoSwitchOnLimit },
+        onSwitch = switchRuntime,
+        freeModels =
+            runtimeCatalogState.runtime
+                ?.id
+                ?.takeIf { it == selectedRuntime?.id }
+                ?.let { freeModels(settingsViewModel.chatProviders(it, runtimeCatalogState.providers)) }
+                .orEmpty(),
+        onSwitchModel = { model, draft ->
+            // A turn still waiting to retry on the limited provider has to end first.
+            if (chatViewModel.uiState.value.isRunning) chatViewModel.abort()
+            configureChatModel(model.providerId, model.modelId, fromPreferences = false)
+            settingsViewModel.selectModel(model.providerId, model.modelId)
+            draft?.let(chatViewModel::offerDraft)
+        },
+    )
 
     LaunchedEffect(
         chatViewModel,
@@ -1828,44 +1887,7 @@ fun AndCodeApp(
                                 onSelectAntigravityPermissionMode = { mode ->
                                     app.antigravityController.setPermissionMode(mode, chatState.sessionId)
                                 },
-                                onSelectRuntime = { id ->
-                                    if (id != selectedRuntime?.id) {
-                                        if (chatState.messages.isNotEmpty()) {
-                                            if (chatState.isRunning) chatViewModel.abort()
-                                            val sourceLabel =
-                                                selectedRuntime?.let { target ->
-                                                    target.agent?.let { agent -> context.getString(agent.displayNameRes) }
-                                                        ?: target.displayName
-                                                }.orEmpty()
-                                            val target = runtimeTargets.firstOrNull { it.id == id }
-                                            // Local agents share the Android workspace paths, so carrying the
-                                            // folder keeps the same project. A remote runtime may use different
-                                            // paths, so it falls back to its own workspace catalogue.
-                                            val carriedDirectory =
-                                                if (selectedRuntime?.kind == BackendKind.LOCAL && target?.kind == BackendKind.LOCAL) {
-                                                    chatState.sessionDirectory ?: chatState.selectedWorkspacePath
-                                                } else {
-                                                    null
-                                                }
-                                            pendingContinuation =
-                                                PendingContinuation(
-                                                    targetRuntimeId = id,
-                                                    continuation =
-                                                        ChatContinuation(
-                                                            messages = chatState.messages,
-                                                            sourceLabel = sourceLabel,
-                                                            title = chatState.sessionTitle,
-                                                            directory = carriedDirectory,
-                                                        ),
-                                                )
-                                        } else {
-                                            pendingContinuation = null
-                                        }
-                                        app.selectRuntime(id)
-                                    } else if (id == LOCAL_RUNTIME_ID) {
-                                        app.selectRuntime(id)
-                                    }
-                                },
+                                onSelectRuntime = { id -> switchRuntime(id, null) },
                                 onOpenProviderSettings = {
                                     // OpenCode's provider list cannot connect Codex: its sign-in lives on
                                     // Codex's own settings screen.

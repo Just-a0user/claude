@@ -788,6 +788,8 @@ data class ChatContinuation(
     val sourceLabel: String = "",
     val title: String = "",
     val directory: String? = null,
+    /** Text to put back in the composer, so an unanswered message can be sent again. */
+    val draft: String? = null,
 )
 
 /**
@@ -2189,7 +2191,7 @@ class ChatViewModel(
                 retry = null,
                 error = null,
                 reconnectStalled = false,
-                editDraft = null,
+                editDraft = continuation.draft,
                 patchDiff = null,
                 isLoadingHistory = false,
                 historyLoadFailed = false,
@@ -2467,6 +2469,11 @@ class ChatViewModel(
                 )
             }
         }
+    }
+
+    /** Puts [text] into the composer for the user to send. */
+    fun offerDraft(text: String) {
+        _uiState.update { it.copy(editDraft = text) }
     }
 
     /** Clears [ChatUiState.editDraft] once the composer has copied it into its own input state. */

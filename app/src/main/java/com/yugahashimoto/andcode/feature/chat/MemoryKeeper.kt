@@ -17,6 +17,9 @@ data class MemoryModelConfig(
     val model: String,
     val apiKey: String,
 ) {
+    internal val account: Pair<String, String>
+        get() = baseUrl.trimEnd('/') to apiKey.trim()
+
     val isUsable: Boolean
         get() = apiKey.isNotBlank() && model.isNotBlank() && baseUrl.startsWith("https://")
 }
@@ -40,8 +43,8 @@ class MemoryKeeper(
     private val seen = mutableMapOf<String, String>()
     private val busy = mutableSetOf<String>()
 
-    @Volatile
-    private var blockedUntil = 0L
+    /** Rate limits belong to one account (address and key), so another provider is not held back. */
+    private val blockedUntil = java.util.concurrent.ConcurrentHashMap<Pair<String, String>, Long>()
 
     fun onTurnFinished(
         directory: String?,
@@ -60,7 +63,7 @@ class MemoryKeeper(
         messages: List<ChatMessage>,
     ): Boolean {
         val settings = config()
-        if (!settings.isUsable || now() < blockedUntil) return false
+        if (!settings.isUsable || now() < (blockedUntil[settings.account] ?: 0L)) return false
         val withText = messages.filter { it.text.isNotBlank() }
         synchronized(this) {
             val last = withText.indexOfLast { it.id == seen[directory] }
@@ -74,7 +77,16 @@ class MemoryKeeper(
             // Reload so a manual edit made while the model was answering is not overwritten.
             val current = store.load(directory)
             val updated = applyMemoryUpdate(current, reply)
-            val saved = updated != current && store.save(directory, updated)
+            val changed = updated != current
+            val saved = changed && store.save(directory, updated)
+            report(
+                when {
+                    saved -> MemoryCallResult.UPDATED
+                    changed -> MemoryCallResult.SAVE_FAILED
+                    '{' !in reply -> MemoryCallResult.BAD_ANSWER
+                    else -> MemoryCallResult.UNCHANGED
+                },
+            )
             if (saved) synchronized(this) { seen[directory] = batch.last().id }
             saved
         } finally {
@@ -102,7 +114,11 @@ class MemoryKeeper(
             client.newCall(request).execute().use { response ->
                 if (response.code == 429) {
                     val seconds = response.header("Retry-After")?.toLongOrNull()
-                    blockedUntil = now() + (seconds?.times(1000) ?: DEFAULT_COOLDOWN_MS)
+                    val until = now() + (seconds?.times(1000) ?: DEFAULT_COOLDOWN_MS)
+                    blockedUntil[settings.account] = until
+                    report(MemoryCallResult.RATE_LIMITED, retryAt = until)
+                } else if (!response.isSuccessful) {
+                    report(MemoryCallResult.HTTP_ERROR, httpCode = response.code)
                 }
                 if (!response.isSuccessful) return null
                 JSONObject(response.body?.string().orEmpty())
@@ -112,11 +128,20 @@ class MemoryKeeper(
                     .getString("content")
             }
         } catch (_: java.io.IOException) {
+            report(MemoryCallResult.NETWORK_ERROR)
             null
         } catch (_: org.json.JSONException) {
+            report(MemoryCallResult.BAD_ANSWER)
             null
         } catch (_: IllegalArgumentException) {
+            report(MemoryCallResult.BAD_SETTINGS)
             null
         }
     }
+
+    private fun report(
+        result: MemoryCallResult,
+        httpCode: Int = 0,
+        retryAt: Long = 0L,
+    ) = store.saveStatus(MemoryModelStatus(result, now(), httpCode, retryAt))
 }

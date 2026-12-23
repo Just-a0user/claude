@@ -138,6 +138,13 @@ internal fun renderMemoryBlock(
     }
 }
 
+private const val RECENT_PROJECTS_FILE = "recent-projects.txt"
+
+/** Written by earlier versions, which kept only one project. */
+private const val LAST_PROJECT_FILE = "last-project.txt"
+private const val STATUS_FILE = "model-status.txt"
+private const val MAX_RECENT_PROJECTS = 8
+
 /**
  * Stores one [FreeAssistMemory] per key as `<key>.json` inside [dir] (app-private storage in the
  * app). Keys are reduced to a safe file name. Writes go through a temp file so a crash cannot leave
@@ -156,19 +163,44 @@ class FreeAssistMemoryStore(
         }
     }
 
-    /** Remembers the project last chatted in, so the memory screen can fill it in. */
+    /** Remembers the projects chatted in, newest first, so the memory screen can offer them. */
     fun rememberProject(directory: String) {
+        val projects = (listOf(directory) + recentProjects()).distinct().take(MAX_RECENT_PROJECTS)
+        writeText(RECENT_PROJECTS_FILE, projects.joinToString("\n"))
+    }
+
+    fun recentProjects(): List<String> =
+        readText(RECENT_PROJECTS_FILE)
+            .ifEmpty { readText(LAST_PROJECT_FILE) }
+            .lines()
+            .filter { it.isNotBlank() }
+
+    fun lastProject(): String = recentProjects().firstOrNull().orEmpty()
+
+    fun saveStatus(status: MemoryModelStatus) = writeText(STATUS_FILE, status.encode())
+
+    fun loadStatus(): MemoryModelStatus? = MemoryModelStatus.decode(readText(STATUS_FILE))
+
+    fun clearStatus() {
+        java.io.File(dir, STATUS_FILE).delete()
+    }
+
+    /** Best effort, for conveniences only; the memory itself goes through [save]. */
+    private fun writeText(
+        name: String,
+        text: String,
+    ) {
         try {
             dir.mkdirs()
-            java.io.File(dir, "last-project.txt").writeText(directory, Charsets.UTF_8)
+            java.io.File(dir, name).writeText(text, Charsets.UTF_8)
         } catch (_: java.io.IOException) {
-            // Only a convenience for the form; the memory itself is unaffected.
+            // Losing a suggestion or a status line is harmless.
         }
     }
 
-    fun lastProject(): String =
+    private fun readText(name: String): String =
         try {
-            java.io.File(dir, "last-project.txt").takeIf { it.isFile }?.readText(Charsets.UTF_8).orEmpty()
+            java.io.File(dir, name).takeIf { it.isFile }?.readText(Charsets.UTF_8).orEmpty()
         } catch (_: java.io.IOException) {
             ""
         }
