@@ -29,7 +29,8 @@ internal fun freeModels(catalog: ProviderCatalog): List<FreeModel> =
                     .orEmpty()
             models.entries
                 .filter { (id, model) -> isUsableForChat(providerId, id, model) }
-                .sortedBy { it.key }
+                // On equal size the later id wins, which is usually the newer model.
+                .sortedByDescending { it.key }
                 .maxByOrNull { it.value.limit?.context ?: 0L }
                 ?.let { FreeModel(providerId, it.key, it.value.name) }
         }
@@ -41,7 +42,8 @@ private fun isUsableForChat(
 ): Boolean {
     val suffix = FREE_SUFFIXES[providerId]
     if (suffix != null && !modelId.endsWith(suffix)) return false
-    if (model.status == "deprecated" || NOT_CHAT_MODELS.any { modelId.contains(it, ignoreCase = true) }) return false
+    // "pro" models often have no free tier.
+    if (model.status == "deprecated" || "-pro" in modelId || NOT_CHAT_MODELS.any { modelId.contains(it, ignoreCase = true) }) return false
     val toolCall = (model.capabilities as? JsonObject)?.get("toolcall") as? JsonPrimitive
     // Coding needs tools. Only a definite "no" rules a model out.
     return toolCall?.booleanOrNull != false

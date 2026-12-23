@@ -26,6 +26,7 @@ internal val AUTO_SWITCH_ORDER =
     listOf(LocalAgent.CLAUDE_CODE, LocalAgent.CODEX, LocalAgent.ANTIGRAVITY, LocalAgent.OPEN_CODE)
 
 private const val LIMIT_COOLDOWN_MS = 60 * 60 * 1000L
+private const val RETRIES_BEFORE_SWITCH = 3
 
 private val USAGE_LIMIT_SIGNALS =
     listOf(
@@ -105,7 +106,8 @@ internal fun AutoSwitchEffect(
         val agent = current?.agent ?: return@LaunchedEffect
         chatViewModel.uiState
             // OpenCode often reports a limit as a retry notice and keeps waiting, not as an error.
-            .map { it.error ?: it.retry?.message }
+            // A single retry is usually a short pause that passes by itself.
+            .map { chat -> chat.error ?: chat.retry?.takeIf { it.attempt >= RETRIES_BEFORE_SWITCH }?.message }
             .distinctUntilChanged()
             // Only an error that arrives now counts. Each agent keeps its view model, so an old
             // limit error is still there when the user picks that agent again.
